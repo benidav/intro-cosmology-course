@@ -1,8 +1,8 @@
 <div dir="rtl">
 
-# מבוא לקוסמולוגיה: רשימות הרצאה, מחברות ותרגילים
+# מבוא לקוסמולוגיה: מצגות, רשימות הרצאה ותרגילים
 
-קורס מבוא של 9 שעות (שלושה מפגשים של 3 שעות) לשנה ג' בפיזיקה ולתואר שני. הקורס כולל רשימות הרצאה בעברית (LaTeX), מחברת Python לכל הרצאה עם דוגמאות ותרגילים פתורים, שלושה תרגילי בית, וצנרת MCMC מלאה לנתוני הסופרנובות של Pantheon+.
+קורס מבוא של 9 שעות (שלושה מפגשים של 3 שעות) לשנה ג' בפיזיקה ולתואר שני. המצגות, רשימות ההרצאה והתרגילים בעברית (`_HE`) ובאנגלית (`_EN`), ומחברות Python שמלוות את ההרצאות.
 
 דוד בניסטי, אוניברסיטת בר-אילן
 
@@ -12,22 +12,45 @@
 
 <div dir="rtl">
 
-## מבנה
+## מצגות
 
-| הרצאה | נושא | רשימות | מחברת |
+| שעה | נושא | הרצאה | שאלות |
 |---|---|---|---|
-| 1 | משוואות פרידמן, גיל, מרחקים | [`L1_friedmann.tex`](lecture_notes/L1_friedmann.tex) | [`01_friedmann_distances`](notebooks/01_friedmann_distances.ipynb) |
-| 2 | הסקה בייסיאנית, MCMC, סופרנובות Pantheon+ | [`L2_mcmc_sn.tex`](lecture_notes/L2_mcmc_sn.tex) | [`02_mcmc_pantheon`](notebooks/02_mcmc_pantheon.ipynb) |
-| 3 | גדילת הפרעות, אורך ג'ינס, הרשת הקוסמית | [`L3_structure.tex`](lecture_notes/L3_structure.tex) | [`03_growth_structure`](notebooks/03_growth_structure.ipynb) |
-| 4 | חומר אפל: ויריאל, קריסה כדורית, טיעון התזמון, עקומות סיבוב, NFW, MOND | [`L4_dm_evidence.tex`](lecture_notes/L4_dm_evidence.tex) | [`04_dark_matter`](notebooks/04_dark_matter.ipynb) |
-| 5 | רקומבינציה, אופק הקול, $\theta_\star$, BAO של DESI DR2 | [`L5_cmb_bao.tex`](lecture_notes/L5_cmb_bao.tex) | [`05_cmb_bao`](notebooks/05_cmb_bao.ipynb) |
-| 6 | אינפלציה: slow roll, $n_s$, $r$ | [`L6_inflation.tex`](lecture_notes/L6_inflation.tex) | [`06_inflation`](notebooks/06_inflation.ipynb) |
+| 1 | היסטוריה ומבט על היקום | [עברית](presentations/Hour_1_Opening_history/Lecture_HE.pdf) · [English](presentations/Hour_1_Opening_history/Lecture_EN.pdf) |  |
+| 2 | משוואות פרידמן | [עברית](presentations/Hour_2_Friedmann_equations/Lecture_HE.pdf) · [English](presentations/Hour_2_Friedmann_equations/Lecture_EN.pdf) | [עברית](presentations/Hour_2_Friedmann_equations/Questions_HE.pdf) · [English](presentations/Hour_2_Friedmann_equations/Questions_EN.pdf) |
+| 3 | זמנים ומרחקים | [עברית](presentations/Hour_3_Times_and_distances/Lecture_HE.pdf) · [English](presentations/Hour_3_Times_and_distances/Lecture_EN.pdf) | [עברית](presentations/Hour_3_Times_and_distances/Questions_HE.pdf) · [English](presentations/Hour_3_Times_and_distances/Questions_EN.pdf) |
+| 4 | הסקה בייסיאנית ו-MCMC | [עברית](presentations/Hour_4_Bayes_and_MCMC/Lecture_HE.pdf) · [English](presentations/Hour_4_Bayes_and_MCMC/Lecture_EN.pdf) | [עברית](presentations/Hour_4_Bayes_and_MCMC/Questions_HE.pdf) · [English](presentations/Hour_4_Bayes_and_MCMC/Questions_EN.pdf) |
+| 5 | סופרנובות והשוואת מודלים | [עברית](presentations/Hour_5_Supernovae_model_comparison/Lecture_HE.pdf) · [English](presentations/Hour_5_Supernovae_model_comparison/Lecture_EN.pdf) | [עברית](presentations/Hour_5_Supernovae_model_comparison/Questions_HE.pdf) · [English](presentations/Hour_5_Supernovae_model_comparison/Questions_EN.pdf) |
+| 6 | הפרעות לינאריות והרשת הקוסמית | [עברית](presentations/Hour_6_Perturbations_cosmic_web/Lecture_HE.pdf) · [English](presentations/Hour_6_Perturbations_cosmic_web/Lecture_EN.pdf) | [עברית](presentations/Hour_6_Perturbations_cosmic_web/Questions_HE.pdf) · [English](presentations/Hour_6_Perturbations_cosmic_web/Questions_EN.pdf) |
+| 7 | חומר אפל | [עברית](presentations/Hour_7_Dark_matter/Lecture_HE.pdf) · [English](presentations/Hour_7_Dark_matter/Lecture_EN.pdf) | [עברית](presentations/Hour_7_Dark_matter/Questions_HE.pdf) · [English](presentations/Hour_7_Dark_matter/Questions_EN.pdf) |
+| 8 | CMB ו-BAO | [עברית](presentations/Hour_8_CMB_and_BAO/Lecture_HE.pdf) · [English](presentations/Hour_8_CMB_and_BAO/Lecture_EN.pdf) | [עברית](presentations/Hour_8_CMB_and_BAO/Questions_HE.pdf) · [English](presentations/Hour_8_CMB_and_BAO/Questions_EN.pdf) |
+| 9 | אינפלציה ומתחים | [עברית](presentations/Hour_9_Inflation_and_tensions/Lecture_HE.pdf) · [English](presentations/Hour_9_Inflation_and_tensions/Lecture_EN.pdf) | [עברית](presentations/Hour_9_Inflation_and_tensions/Questions_HE.pdf) · [English](presentations/Hour_9_Inflation_and_tensions/Questions_EN.pdf) |
 
-* [`lecture_notes/cosmo_lectures.pdf`](lecture_notes/cosmo_lectures.pdf): כל הרשימות בקובץ אחד, כולל תרגילים ופתרונות בכיתה.
-* [`homework/`](homework/): שלושה תרגילי בית (4 שאלות × 25 נק'). רוב השאלות אנליטיות; שאלות מחשב ב-hw2 (MCMC) וב-hw3 (עקומת סיבוב).
-* [`pantheon_plus_analysis/`](pantheon_plus_analysis/): אותו ניתוח של הרצאה 2 כסקריפטים, עם דוגם Metropolis–Hastings שנכתב מאפס.
+קוד התחלתי לשעה 4: [`Student_code`](presentations/Hour_4_Bayes_and_MCMC/Student_code/).
 
-בכל מחברת יש קודם דוגמאות שמלוות את ההרצאה, ואחריהן **תרגילים פתורים נוספים** שאינם ברשימות.
+## רשימות הרצאה ותרגילי כיתה
+
+מפת הקורס, קבועים ונוסחאות: [עברית](lecture_notes/00_Course_overview/Course_map_and_constants_HE.pdf) · [English](lecture_notes/00_Course_overview/Course_map_and_constants_EN.pdf)
+
+| הרצאה | נושא | תיאוריה | תרגילים | מחברת |
+|---|---|---|---|---|
+| 1 | משוואות פרידמן, גיל, מרחקים | [עברית](lecture_notes/01_Friedmann_equations/Theory_HE.pdf) · [English](lecture_notes/01_Friedmann_equations/Theory_EN.pdf) | [עברית](lecture_notes/01_Friedmann_equations/Questions_HE.pdf) · [English](lecture_notes/01_Friedmann_equations/Questions_EN.pdf) | [`01_friedmann_distances`](notebooks/01_friedmann_distances.ipynb) |
+| 2 | MCMC וסופרנובות | [עברית](lecture_notes/02_MCMC_and_supernovae/Theory_HE.pdf) · [English](lecture_notes/02_MCMC_and_supernovae/Theory_EN.pdf) | [עברית](lecture_notes/02_MCMC_and_supernovae/Questions_HE.pdf) · [English](lecture_notes/02_MCMC_and_supernovae/Questions_EN.pdf) | [`02_mcmc_pantheon`](notebooks/02_mcmc_pantheon.ipynb) |
+| 3 | הפרעות לינאריות והרשת הקוסמית | [עברית](lecture_notes/03_Linear_perturbations/Theory_HE.pdf) · [English](lecture_notes/03_Linear_perturbations/Theory_EN.pdf) | [עברית](lecture_notes/03_Linear_perturbations/Questions_HE.pdf) · [English](lecture_notes/03_Linear_perturbations/Questions_EN.pdf) | [`03_growth_structure`](notebooks/03_growth_structure.ipynb) |
+| 4 | חומר אפל | [עברית](lecture_notes/04_Dark_matter/Theory_HE.pdf) · [English](lecture_notes/04_Dark_matter/Theory_EN.pdf) | [עברית](lecture_notes/04_Dark_matter/Questions_HE.pdf) · [English](lecture_notes/04_Dark_matter/Questions_EN.pdf) | [`04_dark_matter`](notebooks/04_dark_matter.ipynb) |
+| 5 | CMB ו-BAO | [עברית](lecture_notes/05_CMB_and_BAO/Theory_HE.pdf) · [English](lecture_notes/05_CMB_and_BAO/Theory_EN.pdf) | [עברית](lecture_notes/05_CMB_and_BAO/Questions_HE.pdf) · [English](lecture_notes/05_CMB_and_BAO/Questions_EN.pdf) | [`05_cmb_bao`](notebooks/05_cmb_bao.ipynb) |
+| 6 | אינפלציה | [עברית](lecture_notes/06_Inflation/Theory_HE.pdf) · [English](lecture_notes/06_Inflation/Theory_EN.pdf) | [עברית](lecture_notes/06_Inflation/Questions_HE.pdf) · [English](lecture_notes/06_Inflation/Questions_EN.pdf) | [`06_inflation`](notebooks/06_inflation.ipynb) |
+| 7 | מתחים בקוסמולוגיה | [עברית](lecture_notes/07_Tensions/Theory_HE.pdf) · [English](lecture_notes/07_Tensions/Theory_EN.pdf) | [עברית](lecture_notes/07_Tensions/Questions_HE.pdf) · [English](lecture_notes/07_Tensions/Questions_EN.pdf) |  |
+
+## תרגילי בית
+
+| תרגיל | קובץ |
+|---|---|
+| 1 | [עברית](homework/HW1_HE.pdf) · [English](homework/HW1_EN.pdf) |
+| 2 | [עברית](homework/HW2_HE.pdf) · [English](homework/HW2_EN.pdf) |
+| 3 | [עברית](homework/HW3_HE.pdf) · [English](homework/HW3_EN.pdf) |
+
+[`pantheon_plus_analysis/`](pantheon_plus_analysis/): ניתוח Pantheon+ כסקריפטים, עם דוגם Metropolis–Hastings שנכתב מאפס.
 
 ## הרצה
 
@@ -42,8 +65,6 @@ jupyter lab notebooks/
 
 מחברת 2 מורידה בהרצה הראשונה את נתוני Pantheon+ (כ-34MB) ומריצה כ-10 דקות. שאר המחברות רצות תוך שניות.
 
-**קומפילציה של הרשימות:** `lualatex cosmo_lectures.tex` פעמיים, מתוך `lecture_notes/` (נדרשים `luaotfload` וגופן עברי: David CLM, David, או FreeSerif כגיבוי). תרגילי הבית: `lualatex hw1.tex` מתוך `homework/`.
-
 ## מקורות נתונים
 
 * Pantheon+: Scolnic et al. 2022, ApJ 938, 113; Brout et al. 2022, ApJ 938, 110
@@ -55,4 +76,4 @@ jupyter lab notebooks/
 
 ---
 
-**English summary.** A 9-hour introductory cosmology course (in Hebrew): LaTeX lecture notes, one Jupyter notebook per lecture with worked examples and extra solved problems (Friedmann equations and distances, Bayesian inference and MCMC on Pantheon+, linear growth, dark-matter evidence, CMB acoustic scale and DESI DR2 BAO, inflation), three homework sets, and a stand-alone Pantheon+ MCMC pipeline. Install with `pip install -r requirements.txt`.
+**English summary.** A 9-hour introductory cosmology course in Hebrew and English: slides for each hour, lecture notes and exercises for each lecture, three homework sets, Jupyter notebooks (in Hebrew), and a stand-alone Pantheon+ MCMC pipeline. Install with `pip install -r requirements.txt`.
