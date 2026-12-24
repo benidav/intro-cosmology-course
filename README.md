@@ -48,7 +48,7 @@
 |---|---|
 | 1 | [עברית](homework/HW1_HE.pdf) · [English](homework/HW1_EN.pdf) |
 | 2 | [עברית](homework/HW2_HE.pdf) · [English](homework/HW2_EN.pdf) |
-| 3 | [עברית](homework/HW3_HE.pdf) · [English](homework/HW3_EN.pdf) |
+| 3 | [עברית](homework/HW3_HE.pdf) · [English](homework/HW3_EN.pdf) · [נתונים](homework/data/NGC3198_rotmod.dat) |
 
 [`pantheon_plus_analysis/`](pantheon_plus_analysis/): ניתוח Pantheon+ כסקריפטים, עם דוגם Metropolis–Hastings שנכתב מאפס.
 
