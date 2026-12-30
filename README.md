@@ -16,7 +16,7 @@
 
 | שעה | נושא | הרצאה | שאלות |
 |---|---|---|---|
-| 1 | היסטוריה ומבט על היקום | [עברית](presentations/Hour_1_Opening_history/Lecture_HE.pdf) · [English](presentations/Hour_1_Opening_history/Lecture_EN.pdf) |  |
+| 1 | מבוא היסטורי: איפה אנחנו, פרדוקס אולברס, היקום המתפשט והמאיץ, ראיות לחומר אפל, שאלות פתוחות | [עברית](presentations/Hour_1_Opening_history/Lecture_HE.pdf) · [English](presentations/Hour_1_Opening_history/Lecture_EN.pdf) |  |
 | 2 | משוואות פרידמן | [עברית](presentations/Hour_2_Friedmann_equations/Lecture_HE.pdf) · [English](presentations/Hour_2_Friedmann_equations/Lecture_EN.pdf) | [עברית](presentations/Hour_2_Friedmann_equations/Questions_HE.pdf) · [English](presentations/Hour_2_Friedmann_equations/Questions_EN.pdf) |
 | 3 | זמנים ומרחקים | [עברית](presentations/Hour_3_Times_and_distances/Lecture_HE.pdf) · [English](presentations/Hour_3_Times_and_distances/Lecture_EN.pdf) | [עברית](presentations/Hour_3_Times_and_distances/Questions_HE.pdf) · [English](presentations/Hour_3_Times_and_distances/Questions_EN.pdf) |
 | 4 | הסקה בייסיאנית ו-MCMC | [עברית](presentations/Hour_4_Bayes_and_MCMC/Lecture_HE.pdf) · [English](presentations/Hour_4_Bayes_and_MCMC/Lecture_EN.pdf) | [עברית](presentations/Hour_4_Bayes_and_MCMC/Questions_HE.pdf) · [English](presentations/Hour_4_Bayes_and_MCMC/Questions_EN.pdf) |
@@ -30,7 +30,7 @@
 
 ## סימולציות אינטראקטיביות
 
-דפי HTML שנפתחים בדפדפן. מורידים את המאגר כולו (Code → Download ZIP) ושומרים על מבנה התיקיות, כדי שהכפתורים במצגות יפתחו אותם.
+דפי HTML שנפתחים בדפדפן. מורידים את המאגר כולו (Code → Download ZIP) ושומרים על מבנה התיקיות, כדי שהכפתורים במצגות יפתחו אותם. גם קטעי הסרטון של שעה 1 (תיקיית `Films`) נפתחים כך.
 
 | סימולציה | קובץ |
 |---|---|
