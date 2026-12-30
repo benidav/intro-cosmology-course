@@ -28,6 +28,18 @@
 
 קוד התחלתי לשעה 4: [`Student_code`](presentations/Hour_4_Bayes_and_MCMC/Student_code/).
 
+## סימולציות אינטראקטיביות
+
+דפי HTML שנפתחים בדפדפן. מורידים את המאגר כולו (Code → Download ZIP) ושומרים על מבנה התיקיות, כדי שהכפתורים במצגות יפתחו אותם.
+
+| סימולציה | קובץ |
+|---|---|
+| MCMC צעד אחר צעד | [`mcmc_explorer.html`](presentations/Simulations/mcmc_explorer.html) |
+| התאמה לנתוני Pantheon+ | [`pantheon_explorer.html`](presentations/Simulations/pantheon_explorer.html) |
+| קריסה כדורית | [`spherical_collapse_explorer.html`](presentations/Simulations/spherical_collapse_explorer.html) |
+| ספקטרום ההספק P(k) מול נתונים | [`pk_explorer.html`](presentations/Simulations/pk_explorer.html) |
+| CMB ו-BAO | [`cmb_bao_explorer.html`](presentations/Simulations/cmb_bao_explorer.html) |
+
 ## רשימות הרצאה ותרגילי כיתה
 
 מפת הקורס, קבועים ונוסחאות: [עברית](lecture_notes/00_Course_overview/Course_map_and_constants_HE.pdf) · [English](lecture_notes/00_Course_overview/Course_map_and_constants_EN.pdf)

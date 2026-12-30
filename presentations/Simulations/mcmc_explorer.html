@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MCMC fitting explorer</title>
+<meta name="claude:search" content="Interactive teaching page that fits a straight line or a parabola to noisy data with four samplers: Metropolis-Hastings, emcee ensemble walkers, Hamiltonian Monte Carlo and nested sampling. Each sampler is animated in parameter space with trace plots, then a corner plot and best-fit values are drawn. A model comparison panel scores line against parabola with AIC, BIC and the Bayesian evidence. Like a corner.py / emcee tutorial for a cosmology course.">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0c1420);--ink:light-dark(#14213d,#e7edf6);--mut:light-dark(#566275,#9caac0);
+--navy:light-dark(#1f3a5f,#8fb6e8);--top:light-dark(#1f3a5f,#13253c);--or:light-dark(#d4701a,#f29a48);
+--red:light-dark(#b8322a,#ff7468);--cream:light-dark(#fbf6ea,#162133);--rule:light-dark(#dbe1ea,#26354d);--panel:light-dark(#f6f8fb,#111c2c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,"Segoe UI",system-ui,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px)}h2{font-size:clamp(26px,3vw,36px);margin-bottom:10px}h3{font-size:19px}
+.band{padding-block:clamp(26px,4vw,56px);padding-inline:max(4vw,16px)}
+.in{max-width:1240px;margin:auto}
+.top{background:var(--top);color:#fff;padding-bottom:24px}
+.top p{max-width:68ch;color:#d8e2f0;margin:12px 0 0;font-size:17px}
+.lede{max-width:70ch;color:var(--mut);margin:0 0 20px}
+.stage{padding-top:22px}
+.grid{display:grid;grid-template-columns:270px minmax(0,1fr);gap:22px;align-items:start}
+.plots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.cap{font-size:13px;color:var(--mut);margin:4px 0 0}
+canvas{display:block;width:100%;background:var(--panel);border-radius:8px}
+#cvT{grid-column:1/-1}
+aside{display:grid;gap:14px;background:var(--cream);border-radius:10px;padding:16px}
+aside h3{font-size:15px;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+button{font:500 15px Inter,sans-serif;min-height:44px;padding:8px 13px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--navy)}
+button[aria-pressed=true]{background:var(--navy);color:var(--bg);border-color:var(--navy)}
+button.go{background:var(--or);border-color:var(--or);color:#fff;font-weight:600}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.seg button{flex:1 1 auto}
+label{display:block;font-size:14px;color:var(--mut)}
+label b{color:var(--ink);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--or);height:30px}
+#live{font-size:14px;line-height:1.5;color:var(--ink);background:var(--bg);border-radius:8px;padding:10px}
+#how{font-size:14px;color:var(--ink);margin:0}
+.post{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--mut);font-size:14px}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin:18px 0}
+.tile{border-top:2px solid var(--rule);padding-top:6px}
+.tile b{display:block;font:600 28px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.tile span{font-size:13px;color:var(--mut)}
+.eq{background:var(--cream);border-radius:10px;padding:14px 18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 24px;margin:14px 0 22px}
+.eq div{font-size:15px}.eq i{font-family:"Times New Roman",serif;font-size:17px}
+.verdict{display:grid;gap:14px;margin:20px 0}
+.vr{display:grid;grid-template-columns:150px minmax(0,1fr) 210px;gap:12px;align-items:center}
+.trk{position:relative;height:26px;background:var(--panel);border-radius:4px}
+.trk::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--mut)}
+.trk i{position:absolute;top:3px;bottom:3px;border-radius:3px}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.vr .t{font-size:14px}.vr .t b{font-size:17px;font-variant-numeric:tabular-nums}
+.occ{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.bar{height:14px;background:var(--navy);border-radius:3px}
+.bar.o{background:var(--or)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:22px;margin-top:24px}
+.card{border-top:3px solid var(--navy);padding-top:12px}
+.card p{margin:8px 0}
+pre{background:var(--panel);border-radius:8px;padding:12px;font:13.5px/1.5 ui-monospace,Consolas,"Cascadia Mono",Menlo,monospace;overflow-x:auto;margin:8px 0 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.small{font-size:13px;color:var(--mut)}
+.scroll{overflow-x:auto}
+.cell{display:flex;align-items:center;gap:8px}.cell .bar{flex:none}
+footer{font-size:13px;color:var(--mut)}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.post{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.plots{grid-template-columns:minmax(0,1fr)}.vr{grid-template-columns:minmax(0,1fr)}.occ{grid-template-columns:minmax(0,1fr)}
+table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.ends{margin:0!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band top"><div class="in">
+<h1>MCMC fitting explorer</h1>
+<p>Fit a straight line or a parabola to noisy data. Watch four samplers walk through the posterior, read off the best-fit values from the corner plot, then let AIC, BIC and the Bayesian evidence decide which model the data prefer.</p>
+</div></header>
+
+<section class="band stage"><div class="in grid">
+<aside>
+ <div><h3>Model</h3><div class="seg"><button id="m2">Straight line</button><button id="m3">Parabola</button></div>
+ <p class="small" id="mform" style="margin:6px 0 0"></p></div>
+ <div><h3>Sampler</h3><div class="seg" id="sbox"></div></div>
+ <div class="row"><button class="go" id="play">Play</button><button id="step">Step</button><button id="reset">Restart</button></div>
+ <label>Speed <b id="spl"></b><input type="range" id="speed" min="0" max="100" value="40"></label>
+ <label><span id="tunel"></span> <b id="tunev"></b><input type="range" id="tune" min="0" max="100" step="1"></label>
+ <div id="pairbox" hidden><h3>Show plane</h3><div class="seg"><button id="p01">a, b</button><button id="p02">a, c</button><button id="p12">b, c</button></div></div>
+ <div id="live"></div>
+ <p id="how"></p>
+ <div><h3>Data</h3>
+ <label>Curvature in the truth, c<sub>true</sub> = <b id="dcv"></b><input type="range" id="dc" min="0" max="0.25" step="0.01"></label>
+ <label>Noise σ = <b id="dsv"></b><input type="range" id="ds" min="0.1" max="0.8" step="0.05"></label>
+ <label>Points N = <b id="dnv"></b><input type="range" id="dn" min="8" max="60" step="1"></label>
+ <button id="dnew" style="margin-top:6px">New noise draw</button></div>
+</aside>
+<div class="plots">
+ <div><canvas id="cvD"></canvas><p class="cap">Data with 1σ error bars. Thin lines: 30 parameter sets drawn from the chain. Orange: posterior mean. Dashed: the true curve.</p></div>
+ <div><canvas id="cvP"></canvas><p class="cap" id="capP"></p></div>
+ <div style="grid-column:1/-1"><canvas id="cvT"></canvas><p class="cap" id="capT"></p></div>
+</div>
+</div></section>
+
+<section class="band" id="post" style="background:var(--panel)"><div class="in">
+<h2>The posterior from this run</h2>
+<p class="lede">Corner plot of the samples after dropping the first 25% as burn-in (nested sampling uses all dead points with their weights). Filled contours enclose 68% and 95% of the samples; the dashed orange ellipses are the exact Gaussian posterior, which a linear model has in closed form, so you can see when the sampler has converged.</p>
+<div class="post">
+ <div><canvas id="cvC" style="background:var(--bg)"></canvas></div>
+ <div><div class="scroll"><table id="ptab" class="stack"></table></div>
+ <div class="tiles" id="tiles"></div>
+ <p class="small" id="tnote"></p></div>
+</div>
+</div></section>
+
+<section class="band" id="cmp"><div class="in">
+<h2>Line or parabola? AIC, BIC and the evidence</h2>
+<p class="lede">The parabola always fits at least as well, since it contains the line (c = 0). The question is whether the gain in χ² pays for the extra parameter. Move c<sub>true</sub> and σ on the left and watch the three criteria change their mind.</p>
+<div class="eq">
+ <div><b>Akaike</b><br><i>AIC = χ²<sub>min</sub> + 2k</i><br><span class="small">penalty per parameter fixed at 2</span></div>
+ <div><b>Bayesian information</b><br><i>BIC = χ²<sub>min</sub> + k ln N</i><br><span class="small">penalty grows with the number of points</span></div>
+ <div><b>Evidence</b><br><i>Z = ∫ L(θ) π(θ) dθ</i>, <i>ln B = ln Z<sub>par</sub> − ln Z<sub>line</sub></i><br><span class="small">penalty depends on the prior volume</span></div>
+ <div><b>Laplace form</b><br><i>ln Z ≈ ln L<sub>max</sub> + ln[(2π)<sup>k/2</sup>|C|<sup>1/2</sup> / V<sub>prior</sub>]</i><br><span class="small">best fit + Occam factor (exact here)</span></div>
+</div>
+<div class="scroll"><table id="ctab" class="stack"></table></div>
+<div class="verdict" id="verd"></div>
+<h3 style="margin:26px 0 8px">Where the evidence comes from</h3>
+<p class="lede" style="margin-bottom:12px">ln Z splits into a goodness-of-fit term and an Occam factor, the fraction of the prior volume that survives the data. A wider prior on c makes the parabola pay more, while AIC and BIC do not notice.</p>
+<label style="max-width:420px">Prior on c: uniform in [−w, w], w = <b id="cwv"></b><input type="range" id="cw" min="0.5" max="5" step="0.1"></label>
+<div class="occ" id="occ"></div>
+</div></section>
+
+<section class="band" id="tools" style="background:var(--cream)"><div class="in">
+<h2>Four samplers side by side</h2>
+<p class="lede">Each run starts from the same point, a few σ away from the answer. Effective sample size (ESS) is the number of independent draws the chain is worth, N / τ, with τ the integrated autocorrelation time; for nested sampling it is the Kish size of the weights. Likelihood and gradient calls both count as one evaluation.</p>
+<div class="row"><button class="go" id="runall">Run all four on the current data</button><span class="small" id="rastat"></span></div>
+<div class="scroll" style="margin-top:14px"><table id="rtab" class="stack"></table></div>
+<div class="cards" id="cards"></div>
+</div></section>
+
+<footer class="band"><div class="in">Synthetic data generated in the page: y = 1 + 0.8x + c<sub>true</sub>x² + Gaussian noise, x uniform in [0, 4]. Flat priors a ∈ [−4, 6], b ∈ [−4, 4], c ∈ [−w, w]. All four samplers are written out in the page script and follow the published algorithms (Metropolis+1953, Hastings 1970; Goodman &amp; Weare 2010 and Foreman-Mackey+2013, PASP 125, 306; Duane+1987, Neal 2011; Skilling 2006, Bayesian Anal. 1, 833).</div></footer>
+<i id="probe" hidden></i>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const LN2PI=Math.log(2*Math.PI),LBL=['a','b','c'];
+const mul=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+let rnd=mul(2026);
+const gn=r=>{let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())};
+const randn=()=>gn(rnd);
+const lae=(a,b)=>a===-Infinity?b:b===-Infinity?a:Math.max(a,b)+Math.log1p(Math.exp(-Math.abs(a-b)));
+const minus=s=>String(s).replace(/-/g,'\u2212');
+
+function inv(M){const n=M.length,A=M.map((r,i)=>[...r,...M.map((_,j)=>+(i==j))]);let det=1;
+ for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;
+  if(p!=c){[A[p],A[c]]=[A[c],A[p]];det=-det}
+  const v=A[c][c];det*=v;for(let j=0;j<2*n;j++)A[c][j]/=v;
+  for(let r=0;r<n;r++)if(r!=c){const f=A[r][c];for(let j=0;j<2*n;j++)A[r][j]-=f*A[c][j]}}
+ return{inv:A.map(r=>r.slice(n)),det}}
+
+/* ---------- data and exact fits ---------- */
+const P={c:0.2,sig:0.35,N:20,seed:3,cw:1.5};
+const TRUE=[1.0,0.8];
+let D,F2,F3;
+const PR=k=>[[-4,6],[-4,4],[-P.cw,P.cw]].slice(0,k);
+const basis=(x,k)=>k==2?[1,x]:[1,x,x*x];
+const model=(t,x)=>t[0]+t[1]*x+(t.length>2?t[2]*x*x:0);
+function chi2(t){let c=0;for(let i=0;i<D.N;i++){const r=(D.y[i]-model(t,D.x[i]))/D.s;c+=r*r}return c}
+function makeData(){const r=mul(1000+P.seed),x=[],y=[];
+ for(let i=0;i<P.N;i++){const xi=4*(i+.5)/P.N;x.push(xi);y.push(TRUE[0]+TRUE[1]*xi+P.c*xi*xi+P.sig*gn(r))}
+ D={x,y,s:P.sig,N:P.N,truth:[TRUE[0],TRUE[1],P.c]};F2=fit(2);F3=fit(3)}
+function fit(k){const {x,y,s,N}=D,F=[...Array(k)].map(()=>Array(k).fill(0)),b=Array(k).fill(0);
+ for(let i=0;i<N;i++){const a=basis(x[i],k);for(let p=0;p<k;p++){b[p]+=a[p]*y[i]/s/s;for(let q=0;q<k;q++)F[p][q]+=a[p]*a[q]/s/s}}
+ const {inv:C,det}=inv(F),mu=C.map(r=>r.reduce((t,v,j)=>t+v*b[j],0));
+ const chi=chi2(mu),lnLmax=-chi/2-N/2*Math.log(2*Math.PI*s*s);
+ const lnV=PR(k).reduce((t,[l,h])=>t+Math.log(h-l),0),lnOcc=k/2*LN2PI-0.5*Math.log(det)-lnV;
+ const sd=C.map((r,i)=>Math.sqrt(r[i]));
+ // smallest eigenvalue of the correlation matrix (for the HMC step size)
+ const R=C.map((r,i)=>r.map((v,j)=>v/sd[i]/sd[j])),Ri=inv(R).inv;let v=Array(k).fill(1),lam=1;
+ for(let it=0;it<60;it++){const w=Ri.map(r=>r.reduce((t,q,j)=>t+q*v[j],0));lam=Math.hypot(...w);v=w.map(q=>q/lam)}
+ return{k,mu,C,sd,chi,nu:N-k,lnLmax,lnOcc,lnV,lnZ:lnLmax+lnOcc,AIC:chi+2*k,BIC:chi+k*Math.log(N),lmin:1/lam}}
+const FT=()=>G.k==2?F2:F3;
+
+/* ---------- posterior ---------- */
+let CUR={ev:0};
+function lnL(t){CUR.ev++;return -chi2(t)/2-D.N/2*Math.log(2*Math.PI*D.s*D.s)}
+const inPrior=t=>PR(t.length).every(([l,h],i)=>t[i]>l&&t[i]<h);
+const lnP=t=>inPrior(t)?lnL(t):-Infinity;
+function grad(t){CUR.ev++;const g=Array(t.length).fill(0);for(let i=0;i<D.N;i++){const r=(D.y[i]-model(t,D.x[i]))/D.s/D.s,a=basis(D.x[i],t.length);for(let p=0;p<t.length;p++)g[p]+=r*a[p]}return g}
+function startPoint(){const f=FT();return f.mu.map((m,i)=>{const [l,h]=PR(f.k)[i];return Math.min(h-.05,Math.max(l+.05,m+[3.5,3.5,-3][i]*f.sd[i]))})}
+
+/* ---------- samplers ---------- */
+const TUNE={
+ mh:{lab:'Proposal size',map:s=>10**((s-60)/45),show:v=>`${v.toFixed(2)} × optimal`,def:60,live:true},
+ em:{lab:'Stretch scale a',map:s=>1.2+s/100*2.8,show:v=>v.toFixed(2),def:29,live:true},
+ hmc:{lab:'Leapfrog step ε',map:s=>10**((s-50)/40),show:v=>`${v.toFixed(2)} × default`,def:50,live:true},
+ ns:{lab:'Live points n',map:s=>Math.round(20+s*3.8),show:v=>String(v),def:16,live:false}};
+const INFO={
+ mh:{name:'Metropolis-Hastings',short:'Metropolis',tag:'one walker, random jumps',
+  how:'Propose a jump θ′ = θ + s·N(0, σ). Accept it with probability min(1, P(θ′)/P(θ)); if refused, stay put and count θ again. The chain zig-zags through the posterior. Steps that are too small crawl; steps that are too large get refused. The optimal Gaussian step is about 2.38 σ/√k, with acceptance near 25 to 45%.',
+  look:'One chain. The path is a jagged random walk, with many repeated points where proposals were refused (red crosses). Strongly correlated parameters slow it down, because the step must fit the narrow direction of the ellipse.',
+  code:`import numpy as np
+
+def log_post(th):            # flat prior + Gaussian likelihood
+    if not in_prior(th): return -np.inf
+    return -0.5*np.sum(((y - model(th, x))/sigma)**2)
+
+th, lp = theta0, log_post(theta0)
+chain = []
+for i in range(8000):
+    prop = th + step*np.random.randn(ndim)      # step ~ 2.38*sd/sqrt(ndim)
+    lq = log_post(prop)
+    if np.log(np.random.rand()) < lq - lp:      # Metropolis test
+        th, lp = prop, lq
+    chain.append(th)
+chain = np.array(chain)[2000:]                   # drop burn-in`},
+ em:{name:'emcee ensemble walkers',short:'emcee',tag:'24 walkers stretching along each other',
+  how:'Many walkers move together. Walker j picks a partner k from the other half of the ensemble and jumps along the line through both: Y = X_k + z (X_j − X_k), with z drawn from g(z) ∝ 1/√z on [1/a, a]. Accept with probability min(1, z^(k−1) P(Y)/P(X_j)). The cloud takes the shape of the posterior, so a tilted ellipse costs nothing extra (affine invariance).',
+  look:'A cloud of walkers that first spreads out from the starting ball, then fills the posterior. Trace plots show one line per walker. No step size to tune; a = 2 is the default.',
+  code:`import emcee, corner
+
+nwalkers, ndim = 24, 2
+p0 = theta0 + 1e-2*np.random.randn(nwalkers, ndim)
+sampler = emcee.EnsembleSampler(nwalkers, ndim, log_post)
+sampler.run_mcmc(p0, 2000, progress=True)
+
+print(sampler.get_autocorr_time())
+flat = sampler.get_chain(discard=500, thin=10, flat=True)
+corner.corner(flat, labels=["a", "b"], truths=[1.0, 0.8],
+              show_titles=True, quantiles=[0.16, 0.5, 0.84])`},
+ hmc:{name:'Hamiltonian Monte Carlo',short:'HMC',tag:'a particle rolling in −ln P',
+  how:'Treat θ as a position, draw a random momentum p, and integrate Hamilton’s equations in the potential U = −ln P = χ²/2 with leapfrog steps. The gradient bends the path along the posterior, so the endpoint lands far away. A final Metropolis test on the energy H = U + ½pᵀM⁻¹p removes the integration error. Here the mass matrix is diagonal, M⁻¹ = diag(σ²), as after NUTS warm-up.',
+  look:'Long curved trajectories (orange) that cut across the whole posterior, nearly all accepted, so successive samples are almost independent. Push ε too high and the energy blows up: trajectories get rejected.',
+  code:`import jax, numpyro, numpyro.distributions as dist
+from numpyro.infer import MCMC, NUTS
+
+def model(x, y=None):
+    a = numpyro.sample("a", dist.Uniform(-4, 6))
+    b = numpyro.sample("b", dist.Uniform(-4, 4))
+    numpyro.sample("y", dist.Normal(a + b*x, sigma), obs=y)
+
+mcmc = MCMC(NUTS(model), num_warmup=500, num_samples=2000)
+mcmc.run(jax.random.PRNGKey(0), x, y=y)
+mcmc.print_summary()               # mean, sd, n_eff, r_hat`},
+ ns:{name:'Nested sampling',short:'Nested',tag:'shrinking live points, gives the evidence',
+  how:'Draw n live points from the prior. Repeatedly remove the point with the lowest likelihood L*, store it as a dead point, and replace it by a new draw from the prior with L > L* (here: a short random walk from another live point). The prior volume inside L* shrinks as X_i ≈ e^(−i/n), so Z = ∫ L dX ≈ Σ L_i ΔX_i comes out directly, with error √(H/n).',
+  look:'The live points start spread over the whole prior box and contract onto the posterior, peeling the likelihood like an onion (dashed contour = current L*). Dead points weighted by L_i ΔX_i / Z are the posterior samples. MultiNest, PolyChord and dynesty work this way.',
+  code:`import dynesty
+
+def log_like(th):
+    return -0.5*np.sum(((y - model(th, x))/sigma)**2) \\
+           - 0.5*len(y)*np.log(2*np.pi*sigma**2)
+
+def prior_transform(u):            # unit cube -> flat priors
+    return np.array([-4 + 10*u[0], -4 + 8*u[1]])
+
+s = dynesty.NestedSampler(log_like, prior_transform, ndim=2, nlive=500)
+s.run_nested(dlogz=0.01)
+r = s.results
+print(r.logz[-1], "+/-", r.logzerr[-1])
+w = np.exp(r.logwt - r.logz[-1])   # posterior weights of dead points`}};
+const NAMES=['mh','em','hmc','ns'];
+
+function base(name){const S={name,ev:0,acc:0,prop:0,done:false,chains:[],last:null};CUR=S;return S}
+
+function MH(){const S=base('mh'),f=FT(),k=f.k;let t=startPoint(),lp=lnP(t);S.chains=[[t]];S.max=8000;
+ S.tick=()=>{const sc=G.tune.mh*2.38/Math.sqrt(k);const q=t.map((v,i)=>v+sc*f.sd[i]*randn()),lq=lnP(q);S.prop++;
+  const ok=Math.log(rnd())<lq-lp;S.last={from:t,to:q,ok};if(ok){t=q;lp=lq;S.acc++}
+  S.chains[0].push(t);if(S.chains[0].length>=S.max)S.done=true};
+ S.focus=()=>[t,S.last?.to].filter(Boolean);return S}
+
+function EM(){const S=base('em'),f=FT(),k=f.k,nw=24,s0=startPoint();
+ const W=[...Array(nw)].map(()=>s0.map((v,i)=>v+0.25*f.sd[i]*randn()));const LP=W.map(lnP);
+ S.W=W;S.chains=W.map(w=>[w.slice()]);S.j=0;S.max=500;S.nw=nw;
+ S.tick=()=>{const a=G.tune.em,j=S.j,lo=j<nw/2?nw/2:0,kk=lo+Math.floor(rnd()*nw/2),z=((a-1)*rnd()+1)**2/a;
+  const Y=W[kk].map((v,i)=>v+z*(W[j][i]-v)),lY=lnP(Y);S.prop++;
+  const ok=Math.log(rnd())<(k-1)*Math.log(z)+lY-LP[j];S.last={j,kk,Y,ok,from:W[j].slice()};
+  if(ok){W[j]=Y;LP[j]=lY;S.acc++}
+  if(++S.j==nw){S.j=0;W.forEach((w,i)=>S.chains[i].push(w.slice()));if(S.chains[0].length>=S.max)S.done=true}};
+ S.focus=()=>W;return S}
+
+function HM(){const S=base('hmc'),f=FT(),k=f.k,s2=f.sd.map(v=>v*v);let t=startPoint(),lp=lnP(t);
+ const e0=0.6*Math.sqrt(f.lmin),L=Math.min(70,Math.ceil(1.6/e0));S.chains=[[t]];S.max=1200;S.traj=null;S.done2=[];S.L=L;S.e0=e0;
+ const K=p=>0.5*p.reduce((s,v,i)=>s+s2[i]*v*v,0);
+ S.tick=()=>{if(!S.traj){const p=f.sd.map(v=>randn()/v);S.traj={q:t.slice(),p,g:grad(t),H0:-lp+K(p),path:[t.slice()],n:0,L:Math.round(L*(0.8+0.4*rnd())),bad:false}}
+  const T=S.traj,e=G.tune.hmc*e0;
+  T.p=T.p.map((v,i)=>v+e/2*T.g[i]);T.q=T.q.map((v,i)=>v+e*s2[i]*T.p[i]);
+  if(!inPrior(T.q))T.bad=true;else{T.g=grad(T.q);T.p=T.p.map((v,i)=>v+e/2*T.g[i]);if(T.g.some(v=>!isFinite(v)||Math.abs(v)>1e8))T.bad=true}
+  T.path.push(T.q.slice());T.n++;
+  if(T.bad||T.n>=T.L){S.prop++;let ok=false,lq=-Infinity;
+   if(!T.bad){lq=lnP(T.q);const dH=-lq+K(T.p)-T.H0;ok=isFinite(dH)&&Math.log(rnd())<-dH}
+   if(ok){t=T.q.slice();lp=lq;S.acc++}S.last={path:T.path,ok};S.traj=null;S.chains[0].push(t);if(S.chains[0].length>=S.max)S.done=true}};
+ S.focus=()=>S.traj?[t,S.traj.q]:[t];return S}
+
+function NS(){const S=base('ns'),f=FT(),k=f.k,pr=PR(k),n=G.tune.ns;
+ const draw=()=>pr.map(([l,h])=>l+(h-l)*rnd());
+ const live=[...Array(n)].map(()=>{const t=draw();return{t,l:lnL(t)}});
+ Object.assign(S,{live,dead:[],lnZ:-Infinity,i:0,hist:[],n,max:1e9});
+ S.tick=()=>{let w=0;for(let j=1;j<n;j++)if(live[j].l<live[w].l)w=j;const Ls=live[w].l,i=++S.i;
+  const lnw=-(i-1)/n+Math.log(-Math.expm1(-1/n));S.dead.push({t:live[w].t,l:Ls,lnw,lnX:-i/n});S.lnZ=lae(S.lnZ,Ls+lnw);
+  const m=Array(k).fill(0),sd=Array(k).fill(0);for(const o of live)o.t.forEach((v,d)=>m[d]+=v/n);for(const o of live)o.t.forEach((v,d)=>sd[d]+=(v-m[d])**2/n);
+  let j=Math.floor(rnd()*(n-1));if(j>=w)j++;let t=live[j].t.slice(),lt=live[j].l;
+  for(let s=0;s<25;s++){const q=t.map((v,d)=>v+0.6*Math.sqrt(sd[d])*randn());S.prop++;if(inPrior(q)){const lq=lnL(q);if(lq>Ls){t=q;lt=lq;S.acc++}}}
+  S.last={old:live[w].t,neu:t,Ls};live[w]={t,l:lt};
+  let lmax=-Infinity;for(const o of live)lmax=Math.max(lmax,o.l);S.hist.push(S.lnZ);
+  if(lae(S.lnZ,lmax-i/n)-S.lnZ<0.01)S.finish()};
+ S.finish=()=>{const lw=-S.i/n-Math.log(n);for(const o of live){S.dead.push({t:o.t,l:o.l,lnw:lw,lnX:-S.i/n});S.lnZ=lae(S.lnZ,o.l+lw)}
+  let H=0;for(const d of S.dead){const p=Math.exp(d.l+d.lnw-S.lnZ);H+=p*(d.l-S.lnZ)}S.H=H;S.err=Math.sqrt(Math.max(H,0)/n);S.hist.push(S.lnZ);S.done=true};
+ S.focus=()=>S.done?[]:live.map(o=>o.t);return S}
+const MAKE={mh:MH,em:EM,hmc:HM,ns:NS};
+
+/* ---------- sample statistics ---------- */
+function samples(S){if(S.name=='ns'){const z=S.lnZ;return S.dead.map(d=>({t:d.t,w:Math.exp(d.l+d.lnw-z)}))}
+ const out=[];for(const c of S.chains){const b=Math.floor(c.length*.25);for(let i=b;i<c.length;i++)out.push({t:c[i],w:1})}return out}
+function moments(sm,k){let W=0;const m=Array(k).fill(0),v=Array(k).fill(0);for(const s of sm){W+=s.w;for(let p=0;p<k;p++)m[p]+=s.w*s.t[p]}
+ if(!W)return null;for(let p=0;p<k;p++)m[p]/=W;for(const s of sm)for(let p=0;p<k;p++)v[p]+=s.w*(s.t[p]-m[p])**2;return{m,s:v.map(x=>Math.sqrt(x/W)),W}}
+function tau(S,k){if(S.name=='ns')return NaN;let best=1;
+ for(let p=0;p<k;p++){const cs=S.chains.map(c=>{const b=Math.floor(c.length*.25);return c.slice(b).map(v=>v[p])});const L=Math.min(...cs.map(c=>c.length));if(L<30)return NaN;
+  const M=Math.min(L-1,500),ac=new Float64Array(M);
+  for(const c of cs){let m=0;for(let i=0;i<L;i++)m+=c[i]/L;for(let t=0;t<M;t++){let s=0;for(let i=0;i+t<L;i++)s+=(c[i]-m)*(c[i+t]-m);ac[t]+=s/L}}
+  let T=1;for(let t=1;t<M;t++){T+=2*ac[t]/ac[0];if(t>=5*T)break}best=Math.max(best,T)}return best}
+function stats(S){const k=G.k,sm=samples(S),mo=moments(sm,k);let ess,ta=tau(S,k);
+ if(S.name=='ns'){let a=0,b=0;for(const s of sm){a+=s.w;b+=s.w*s.w}ess=b?a*a/b:0}else ess=sm.length/ta;
+ return{mo,ess,tau:ta,acc:S.prop?S.acc/S.prop:0,ev:S.ev,n:sm.length}}
+
+/* ---------- state ---------- */
+const G={k:2,name:'mh',run:false,speed:40,pair:[0,1],view:null,tune:{},draws:[]};
+for(const n of NAMES)G.tune[n]=TUNE[n].map(TUNE[n].def);
+const tsl={};for(const n of NAMES)tsl[n]=TUNE[n].def;
+let S=null;const NSRES={},RUNALL={};
+const dataKey=()=>JSON.stringify(P);
+
+/* ---------- colours ---------- */
+let C={};
+function readCols(){const pr=$('probe');for(const n of['ink','mut','navy','or','red','rule','bg','panel']){pr.style.color=`var(--${n})`;C[n]=getComputedStyle(pr).color}
+ C.navyRGB=(C.navy.match(/[\d.]+/g)||[31,58,95]).slice(0,3).map(Number)}
+
+/* ---------- canvas helpers ---------- */
+function prep(cv){const d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
+ if(cv.width!=Math.round(w*d)||cv.height!=Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}
+ const ctx=cv.getContext('2d');ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);return{ctx,w,h}}
+function nice(a,b,n=4){if(a>b)[a,b]=[b,a];const s=(b-a)/n,m=10**Math.floor(Math.log10(s)),f=s/m,st=(f<1.5?1:f<3.5?2:f<7.5?5:10)*m,out=[];
+ for(let v=Math.ceil(a/st)*st;v<=b+st*1e-6;v+=st)out.push(+v.toFixed(10));return out}
+const tl=v=>minus(Math.abs(v)<1e-12?'0':+v.toPrecision(3));
+function axes(ctx,r,xr,yr,X,Y,xl,yl){ctx.strokeStyle=C.rule;ctx.lineWidth=1;ctx.strokeRect(r.l,r.t,r.w,r.h);
+ ctx.fillStyle=C.mut;ctx.font='12px Inter,sans-serif';ctx.textAlign='center';ctx.textBaseline='top';
+ if(xr)for(const v of nice(...xr))ctx.fillText(tl(v),X(v),r.t+r.h+5);
+ ctx.textAlign='right';ctx.textBaseline='middle';if(yr)for(const v of nice(...yr,r.h<90?2:4))ctx.fillText(tl(v),r.l-5,Y(v));
+ ctx.font='italic 15px "Times New Roman",serif';ctx.fillStyle=C.ink;
+ if(xl){ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText(xl,r.l+r.w/2,r.t+r.h+38)}
+ if(yl){ctx.save();ctx.translate(r.l-34,r.t+r.h/2);ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText(yl,0,0);ctx.restore()}}
+function ellPath(ctx,mx,my,c,d2,X,Y){const a=c[0][0],b=c[0][1],d=c[1][1],tr=(a+d)/2,q=Math.sqrt(Math.max(tr*tr-(a*d-b*b),0)),l1=tr+q,l2=Math.max(tr-q,0),th=.5*Math.atan2(2*b,a-d),r=Math.sqrt(d2);
+ ctx.beginPath();for(let i=0;i<=72;i++){const p=i/72*2*Math.PI,u=r*Math.sqrt(l1)*Math.cos(p),v=r*Math.sqrt(l2)*Math.sin(p);
+  const x=mx+u*Math.cos(th)-v*Math.sin(th),y=my+u*Math.sin(th)+v*Math.cos(th);i?ctx.lineTo(X(x),Y(y)):ctx.moveTo(X(x),Y(y))}ctx.closePath()}
+const sub2=(M,i,j)=>[[M[i][i],M[i][j]],[M[j][i],M[j][j]]];
+const dot=(ctx,x,y,r,fill)=>{ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=fill;ctx.fill()};
+const cross=(ctx,x,y,r,col)=>{ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-r,y-r);ctx.lineTo(x+r,y+r);ctx.moveTo(x+r,y-r);ctx.lineTo(x-r,y+r);ctx.stroke()};
+const truthOK=()=>G.k==3||P.c==0;
+
+/* ---------- stage drawing ---------- */
+function targetView(){const f=FT(),[i,j]=G.pair;let x0=f.mu[i]-4.5*f.sd[i],x1=f.mu[i]+4.5*f.sd[i],y0=f.mu[j]-4.5*f.sd[j],y1=f.mu[j]+4.5*f.sd[j];
+ const pts=S?[...S.focus()]:[];if(S&&S.name!='ns'&&S.chains[0].length<400)pts.push(S.chains[0][0]);
+ for(const p of pts){x0=Math.min(x0,p[i]);x1=Math.max(x1,p[i]);y0=Math.min(y0,p[j]);y1=Math.max(y1,p[j])}
+ const px=(x1-x0)*.06,py=(y1-y0)*.06;return[x0-px,x1+px,y0-py,y1+py]}
+function drawData(){const cv=$('cvD'),{ctx,w,h}=prep(cv),r={l:48,t:12,w:w-60,h:h-56};
+ const lo=Math.min(...D.y.map(v=>v-D.s)),hi=Math.max(...D.y.map(v=>v+D.s)),pad=(hi-lo)*.08,yr=[lo-pad,hi+pad],xr=[0,4];
+ const X=x=>r.l+(x-xr[0])/(xr[1]-xr[0])*r.w,Y=y=>r.t+r.h-(y-yr[0])/(yr[1]-yr[0])*r.h;
+ axes(ctx,r,xr,yr,X,Y,'x','y');ctx.save();ctx.beginPath();ctx.rect(r.l,r.t,r.w,r.h);ctx.clip();
+ const curve=(t,col,lw,a,dash)=>{ctx.globalAlpha=a;ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.setLineDash(dash||[]);ctx.beginPath();for(let i=0;i<=60;i++){const x=4*i/60;i?ctx.lineTo(X(x),Y(model(t,x))):ctx.moveTo(X(x),Y(model(t,x)))}ctx.stroke();ctx.globalAlpha=1;ctx.setLineDash([])};
+ for(const t of G.draws)curve(t,C.navy,1,.16);
+ curve(D.truth,C.mut,1.5,1,[6,5]);
+ ctx.strokeStyle=C.ink;ctx.lineWidth=1.2;for(let i=0;i<D.N;i++){ctx.beginPath();ctx.moveTo(X(D.x[i]),Y(D.y[i]-D.s));ctx.lineTo(X(D.x[i]),Y(D.y[i]+D.s));ctx.stroke();dot(ctx,X(D.x[i]),Y(D.y[i]),3.5,C.ink)}
+ if(G.mean)curve(G.mean,C.or,2.6,1);
+ ctx.restore()}
+function drawParam(){const cv=$('cvP'),{ctx,w,h}=prep(cv),f=FT(),[i,j]=G.pair,tv=targetView();
+ if(!G.view)G.view=tv;else{G.moving=false;G.view=G.view.map((v,q)=>{const d=(tv[q]-v)*.12;if(Math.abs(d)>(tv[1]-tv[0]+tv[3]-tv[2])*2e-4)G.moving=true;return v+d})}const v=G.view;
+ const r={l:52,t:12,w:w-64,h:h-56},X=x=>r.l+(x-v[0])/(v[1]-v[0])*r.w,Y=y=>r.t+r.h-(y-v[2])/(v[3]-v[2])*r.h;
+ axes(ctx,r,[v[0],v[1]],[v[2],v[3]],X,Y,LBL[i],LBL[j]);ctx.save();ctx.beginPath();ctx.rect(r.l,r.t,r.w,r.h);ctx.clip();
+ const c2=sub2(f.C,i,j);ctx.fillStyle=C.navy;
+ ctx.globalAlpha=.09;ellPath(ctx,f.mu[i],f.mu[j],c2,6.18,X,Y);ctx.fill();ctx.globalAlpha=.16;ellPath(ctx,f.mu[i],f.mu[j],c2,2.30,X,Y);ctx.fill();ctx.globalAlpha=1;
+ const pr=PR(f.k);ctx.strokeStyle=C.mut;ctx.setLineDash([3,4]);ctx.strokeRect(X(pr[i][0]),Y(pr[j][1]),X(pr[i][1])-X(pr[i][0]),Y(pr[j][0])-Y(pr[j][1]));ctx.setLineDash([]);
+ if(truthOK())cross(ctx,X(D.truth[i]),Y(D.truth[j]),5,C.mut);
+ if(S){const s=S.name;
+  if(s=='mh'){const c=S.chains[0],n=c.length,a=Math.max(0,n-400);ctx.strokeStyle=C.navy;ctx.lineWidth=1;ctx.globalAlpha=.55;ctx.beginPath();
+   for(let q=a;q<n;q++)q>a?ctx.lineTo(X(c[q][i]),Y(c[q][j])):ctx.moveTo(X(c[q][i]),Y(c[q][j]));ctx.stroke();ctx.globalAlpha=1;
+   for(let q=Math.max(0,n-60);q<n;q++)dot(ctx,X(c[q][i]),Y(c[q][j]),2,C.navy);
+   const L=S.last;if(L){ctx.strokeStyle=L.ok?C.or:C.red;ctx.lineWidth=1.5;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(X(L.from[i]),Y(L.from[j]));ctx.lineTo(X(L.to[i]),Y(L.to[j]));ctx.stroke();ctx.setLineDash([]);
+    if(!L.ok)cross(ctx,X(L.to[i]),Y(L.to[j]),5,C.red)}
+   dot(ctx,X(c[n-1][i]),Y(c[n-1][j]),6,C.or)}
+  if(s=='em'){const n=S.chains[0].length;ctx.lineWidth=1;ctx.strokeStyle=C.navy;ctx.globalAlpha=.35;
+   for(const c of S.chains){ctx.beginPath();for(let q=Math.max(0,n-10);q<n;q++)q>Math.max(0,n-10)?ctx.lineTo(X(c[q][i]),Y(c[q][j])):ctx.moveTo(X(c[q][i]),Y(c[q][j]));ctx.stroke()}ctx.globalAlpha=1;
+   const L=S.last;for(const t of S.W)dot(ctx,X(t[i]),Y(t[j]),4,C.navy);
+   if(L){const p=S.W[L.kk];ctx.strokeStyle=L.ok?C.or:C.red;ctx.lineWidth=1.5;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(X(p[i]),Y(p[j]));ctx.lineTo(X(L.Y[i]),Y(L.Y[j]));ctx.stroke();ctx.setLineDash([]);
+    ctx.strokeStyle=C.or;ctx.lineWidth=2;ctx.beginPath();ctx.arc(X(p[i]),Y(p[j]),7,0,7);ctx.stroke();
+    if(L.ok)dot(ctx,X(L.Y[i]),Y(L.Y[j]),6,C.or);else{cross(ctx,X(L.Y[i]),Y(L.Y[j]),5,C.red);dot(ctx,X(L.from[i]),Y(L.from[j]),6,C.or)}}}
+  if(s=='hmc'){const c=S.chains[0],n=c.length;ctx.strokeStyle=C.navy;ctx.globalAlpha=.4;ctx.lineWidth=1;ctx.beginPath();
+   for(let q=Math.max(0,n-150);q<n;q++)q>Math.max(0,n-150)?ctx.lineTo(X(c[q][i]),Y(c[q][j])):ctx.moveTo(X(c[q][i]),Y(c[q][j]));ctx.stroke();ctx.globalAlpha=1;
+   for(let q=Math.max(0,n-150);q<n;q++)dot(ctx,X(c[q][i]),Y(c[q][j]),2.5,C.navy);
+   const path=S.traj?S.traj.path:S.last?.path,live=!!S.traj;
+   if(path){ctx.strokeStyle=live||S.last.ok?C.or:C.red;ctx.lineWidth=2.2;ctx.beginPath();path.forEach((p,q)=>q?ctx.lineTo(X(p[i]),Y(p[j])):ctx.moveTo(X(p[i]),Y(p[j])));ctx.stroke();
+    for(const p of path)dot(ctx,X(p[i]),Y(p[j]),1.8,live||S.last.ok?C.or:C.red);
+    const e=path.at(-1);if(!live&&!S.last.ok)cross(ctx,X(e[i]),Y(e[j]),5,C.red);else dot(ctx,X(e[i]),Y(e[j]),5,C.or)}
+   dot(ctx,X(c[n-1][i]),Y(c[n-1][j]),6,C.ink)}
+  if(s=='ns'){let wm=0;const ws=S.dead.map(d=>{const q=d.l+d.lnw;wm=Math.max(wm,q);return q});
+   S.dead.forEach((d,q)=>{ctx.globalAlpha=Math.max(.06,Math.exp(ws[q]-wm));dot(ctx,X(d.t[i]),Y(d.t[j]),2.2,C.navy)});ctx.globalAlpha=1;
+   if(!S.done){for(const o of S.live){ctx.strokeStyle=C.or;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(X(o.t[i]),Y(o.t[j]),3.5,0,7);ctx.stroke()}
+    const L=S.last;if(L){const d2=2*(f.lnLmax-L.Ls);if(d2>0){ctx.strokeStyle=C.or;ctx.setLineDash([6,4]);ctx.lineWidth=1.5;ellPath(ctx,f.mu[i],f.mu[j],c2,d2,X,Y);ctx.stroke();ctx.setLineDash([])}
+     cross(ctx,X(L.old[i]),Y(L.old[j]),4,C.red);dot(ctx,X(L.neu[i]),Y(L.neu[j]),4.5,C.or)}}}}
+ ctx.restore()}
+function drawTrace(){const cv=$('cvT'),{ctx,w,h}=prep(cv),f=FT(),k=f.k;if(!S)return;
+ if(S.name=='ns')return drawNS(ctx,w,h,f);
+ const gap=10,rh=(h-34-gap*(k-1))/k,n=S.chains[0].length,N=Math.max(n,S.max*.25,50),sp=startPoint();
+ for(let p=0;p<k;p++){const r={l:52,t:6+p*(rh+gap),w:w-64,h:rh};
+  let lo=Math.min(f.mu[p]-4*f.sd[p],sp[p]),hi=Math.max(f.mu[p]+4*f.sd[p],sp[p]);const pd=(hi-lo)*.05;lo-=pd;hi+=pd;
+  const X=x=>r.l+x/N*r.w,Y=y=>r.t+r.h-(Math.min(Math.max(y,lo),hi)-lo)/(hi-lo)*r.h;
+  ctx.fillStyle=C.mut;ctx.globalAlpha=.12;ctx.fillRect(r.l,r.t,X(n*.25)-r.l,r.h);ctx.globalAlpha=1;
+  axes(ctx,r,p==k-1?[0,N]:null,[lo,hi],X,Y,null,null);
+  ctx.font='italic 16px "Times New Roman",serif';ctx.fillStyle=C.ink;ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(LBL[p],r.l+6,r.t+3);
+  ctx.save();ctx.beginPath();ctx.rect(r.l,r.t,r.w,r.h);ctx.clip();
+  ctx.fillStyle=C.or;ctx.globalAlpha=.12;ctx.fillRect(r.l,Y(f.mu[p]+f.sd[p]),r.w,Y(f.mu[p]-f.sd[p])-Y(f.mu[p]+f.sd[p]));ctx.globalAlpha=1;
+  const st=Math.max(1,Math.floor(n/(r.w*1.5)));ctx.lineWidth=1;ctx.strokeStyle=C.navy;ctx.globalAlpha=S.chains.length>1?.3:.9;
+  for(const c of S.chains){ctx.beginPath();for(let q=0;q<n;q+=st)q?ctx.lineTo(X(q),Y(c[q][p])):ctx.moveTo(X(q),Y(c[q][p]));ctx.stroke()}ctx.globalAlpha=1;
+  if(truthOK()){ctx.strokeStyle=C.mut;ctx.setLineDash([6,5]);ctx.beginPath();ctx.moveTo(r.l,Y(D.truth[p]));ctx.lineTo(r.l+r.w,Y(D.truth[p]));ctx.stroke();ctx.setLineDash([])}
+  ctx.restore()}
+ ctx.fillStyle=C.mut;ctx.font='13px Inter,sans-serif';ctx.textAlign='left';ctx.textBaseline='bottom';ctx.fillText('burn-in (dropped)',56,h-2);
+ ctx.textAlign='center';ctx.fillText(S.name=='em'?'iteration (all 24 walkers)':S.name=='hmc'?'trajectory':'step',w/2+26,h-2)}
+function drawNS(ctx,w,h,f){const half=w>620?(w-30)/2:w-20,two=w>620;
+ const r1={l:52,t:8,w:half-60,h:two?h-50:(h-90)/2},r2=two?{l:half+52,t:8,w:half-60,h:h-50}:{l:52,t:r1.t+r1.h+44,w:w-64,h:r1.h};
+ const n=S.dead.length,xmin=Math.min(-1,...S.dead.slice(-1).map(d=>d.lnX))*1.05;
+ let wm=-Infinity;for(const d of S.dead)wm=Math.max(wm,d.l+d.lnw);
+ const X1=x=>r1.l+(x-xmin)/(0-xmin)*r1.w,Y1=y=>r1.t+r1.h-y*r1.h*.92;
+ axes(ctx,r1,[xmin,0],null,X1,Y1,'ln X  (prior volume left)',null);
+ ctx.fillStyle=C.ink;ctx.font='13px Inter,sans-serif';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText('posterior weight L·ΔX',r1.l+6,r1.t+4);
+ ctx.save();ctx.beginPath();ctx.rect(r1.l,r1.t,r1.w,r1.h);ctx.clip();ctx.fillStyle=C.navy;
+ for(const d of S.dead)dot(ctx,X1(d.lnX),Y1(Math.exp(d.l+d.lnw-wm)),1.8,C.navy);ctx.restore();
+ const hz=S.hist,ex=f.lnZ,lo=ex-12,hi=ex+3,N=Math.max(hz.length,200);
+ const X2=x=>r2.l+x/N*r2.w,Y2=y=>r2.t+r2.h-(Math.min(Math.max(y,lo),hi)-lo)/(hi-lo)*r2.h;
+ axes(ctx,r2,[0,N],[lo,hi],X2,Y2,'iteration',null);
+ ctx.fillStyle=C.ink;ctx.textAlign='left';ctx.textBaseline='top';ctx.font='13px Inter,sans-serif';ctx.fillText('running ln Z',r2.l+6,r2.t+4);
+ ctx.save();ctx.beginPath();ctx.rect(r2.l,r2.t,r2.w,r2.h);ctx.clip();
+ ctx.strokeStyle=C.or;ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(r2.l,Y2(ex));ctx.lineTo(r2.l+r2.w,Y2(ex));ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle=C.or;ctx.textAlign='right';ctx.textBaseline='bottom';ctx.fillText('exact ln Z',r2.l+r2.w-6,Y2(ex)-3);
+ ctx.strokeStyle=C.navy;ctx.lineWidth=2;ctx.beginPath();hz.forEach((z,q)=>q?ctx.lineTo(X2(q),Y2(z)):ctx.moveTo(X2(q),Y2(z)));ctx.stroke();ctx.restore()}
+
+/* ---------- corner plot ---------- */
+function smooth(Hh,nb){const t=new Float64Array(nb*nb);for(let pass=0;pass<2;pass++){
+ for(let y=0;y<nb;y++)for(let x=0;x<nb;x++){const g=q=>Hh[y*nb+Math.min(nb-1,Math.max(0,q))];t[y*nb+x]=(g(x-1)+2*g(x)+g(x+1))/4}
+ for(let y=0;y<nb;y++)for(let x=0;x<nb;x++){const g=q=>t[Math.min(nb-1,Math.max(0,q))*nb+x];Hh[y*nb+x]=(g(y-1)+2*g(y)+g(y+1))/4}}}
+function drawCorner(){const cv=$('cvC'),{ctx,w,h}=prep(cv),f=FT(),k=f.k,sm=S?samples(S):[],ok=sm.length>60;
+ const L=58,B=50,T=30,g=8,ps=Math.floor((Math.min(w,h)-L-B-T-g*(k-1))/k),rg=f.mu.map((m,i)=>[m-4.3*f.sd[i],m+4.3*f.sd[i]]);
+ const mo=ok?moments(sm,k):null;
+ for(let i=0;i<k;i++)for(let j=0;j<=i;j++){const r={l:L+j*(ps+g),t:T+i*(ps+g),w:ps,h:ps};
+  const X=x=>r.l+(x-rg[j][0])/(rg[j][1]-rg[j][0])*ps,Y=y=>r.t+ps-(y-rg[i][0])/(rg[i][1]-rg[i][0])*ps;
+  if(i==j){const nb=40,hh=new Float64Array(nb);if(ok)for(const s of sm){const u=Math.floor((s.t[i]-rg[i][0])/(rg[i][1]-rg[i][0])*nb);if(u>=0&&u<nb)hh[u]+=s.w}
+   for(let pass=0;pass<2;pass++){const c=hh.slice();for(let q=0;q<nb;q++)hh[q]=(c[Math.max(0,q-1)]+2*c[q]+c[Math.min(nb-1,q+1)])/4}
+   const mx=Math.max(...hh)||1,YY=v=>r.t+ps-v*ps*.88;
+   axes(ctx,r,i==k-1?rg[i]:null,null,X,YY,i==k-1?LBL[i]:null,null);
+   ctx.save();ctx.beginPath();ctx.rect(r.l,r.t,r.w,r.h);ctx.clip();
+   if(ok){ctx.beginPath();ctx.moveTo(r.l,r.t+ps);for(let q=0;q<nb;q++){const x=rg[i][0]+(q+.5)/nb*(rg[i][1]-rg[i][0]);ctx.lineTo(X(x),YY(hh[q]/mx))}ctx.lineTo(r.l+ps,r.t+ps);
+    ctx.fillStyle=C.navy;ctx.globalAlpha=.22;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=C.navy;ctx.lineWidth=1.6;ctx.stroke()}
+   ctx.strokeStyle=C.or;ctx.setLineDash([5,4]);ctx.lineWidth=1.5;ctx.beginPath();for(let q=0;q<=80;q++){const x=rg[i][0]+q/80*(rg[i][1]-rg[i][0]);const y=Math.exp(-.5*((x-f.mu[i])/f.sd[i])**2);q?ctx.lineTo(X(x),YY(y)):ctx.moveTo(X(x),YY(y))}ctx.stroke();ctx.setLineDash([]);
+   if(truthOK()){ctx.strokeStyle=C.mut;ctx.beginPath();ctx.moveTo(X(D.truth[i]),r.t);ctx.lineTo(X(D.truth[i]),r.t+ps);ctx.stroke()}
+   ctx.restore();
+   ctx.fillStyle=C.ink;ctx.font='14px Inter,sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';
+   ctx.fillText(ok?`${LBL[i]} = ${minus(pmS(mo.m[i],mo.s[i]))}`:LBL[i],r.l+ps/2,r.t-5)}
+  else{axes(ctx,r,i==k-1?rg[j]:null,j==0?rg[i]:null,X,Y,i==k-1?LBL[j]:null,j==0?LBL[i]:null);
+   ctx.save();ctx.beginPath();ctx.rect(r.l,r.t,r.w,r.h);ctx.clip();
+   if(ok){const nb=36,hh=new Float64Array(nb*nb);for(const s of sm){const u=Math.floor((s.t[j]-rg[j][0])/(rg[j][1]-rg[j][0])*nb),v=Math.floor((s.t[i]-rg[i][0])/(rg[i][1]-rg[i][0])*nb);if(u>=0&&u<nb&&v>=0&&v<nb)hh[v*nb+u]+=s.w}
+    smooth(hh,nb);const so=Array.from(hh).sort((a,b)=>b-a),tot=so.reduce((a,b)=>a+b,0);let cum=0,l68=0,l95=0;for(const v of so){cum+=v;if(!l68&&cum>=.68*tot)l68=v;if(!l95&&cum>=.95*tot){l95=v;break}}
+    const d=devicePixelRatio||1,pw=Math.max(1,Math.round(ps*d/2)),img=new ImageData(pw,pw),[R,Gc,Bc]=C.navyRGB;
+    for(let py=0;py<pw;py++)for(let px=0;px<pw;px++){const fx=Math.min(nb-1.001,Math.max(0,(px+.5)/pw*nb-.5)),fy=Math.min(nb-1.001,Math.max(0,(1-(py+.5)/pw)*nb-.5)),x0=Math.floor(fx),y0=Math.floor(fy),ax=fx-x0,ay=fy-y0;
+     const v=(1-ax)*(1-ay)*hh[y0*nb+x0]+ax*(1-ay)*hh[y0*nb+x0+1]+(1-ax)*ay*hh[(y0+1)*nb+x0]+ax*ay*hh[(y0+1)*nb+x0+1];
+     const a=v>=l68?215:v>=l95?95:0,o=(py*pw+px)*4;img.data[o]=R;img.data[o+1]=Gc;img.data[o+2]=Bc;img.data[o+3]=a}
+    const off=document.createElement('canvas');off.width=pw;off.height=pw;off.getContext('2d').putImageData(img,0,0);ctx.imageSmoothingEnabled=true;ctx.drawImage(off,r.l,r.t,ps,ps)}
+   const c2=sub2(f.C,j,i);ctx.strokeStyle=C.or;ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ellPath(ctx,f.mu[j],f.mu[i],c2,2.30,X,Y);ctx.stroke();ellPath(ctx,f.mu[j],f.mu[i],c2,6.18,X,Y);ctx.stroke();ctx.setLineDash([]);
+   if(truthOK()){ctx.strokeStyle=C.mut;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X(D.truth[j]),r.t);ctx.lineTo(X(D.truth[j]),r.t+ps);ctx.moveTo(r.l,Y(D.truth[i]));ctx.lineTo(r.l+ps,Y(D.truth[i]));ctx.stroke();dot(ctx,X(D.truth[j]),Y(D.truth[i]),3,C.mut)}
+   ctx.restore()}}
+ if(!ok){ctx.fillStyle=C.mut;ctx.font='15px Inter,sans-serif';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText('Press Play: the corner plot',L+ps+g+12,T+ps*.3);ctx.fillText('fills as samples arrive.',L+ps+g+12,T+ps*.3+20)}}
+const dp=s=>Math.max(0,Math.min(4,1-Math.floor(Math.log10(Math.abs(s)||1))));
+const pmS=(m,s)=>`${m.toFixed(dp(s))} ± ${s.toFixed(dp(s))}`;
+
+/* ---------- posterior panel text ---------- */
+function drawPostText(){const f=FT(),k=f.k,st=S?stats(S):null,ok=st&&st.n>60&&st.mo;
+ const rows=[...Array(k)].map((_,p)=>`<tr><td><i>${LBL[p]}</i></td><td class="n">${truthOK()?minus(D.truth[p].toFixed(2)):'n/a'}</td><td class="n">${minus(pmS(f.mu[p],f.sd[p]))}</td><td class="n">${ok?minus(pmS(st.mo.m[p],st.mo.s[p])):'…'}</td><td class="n">${ok?minus(((st.mo.m[p]-f.mu[p])/f.sd[p]).toFixed(2))+' σ':'…'}</td></tr>`).join('');
+ $('ptab').innerHTML=`<thead><tr><th>Parameter</th><th>Truth</th><th>Exact (least squares)</th><th>${INFO[G.name].short} samples</th><th>Offset</th></tr></thead><tbody>${rows}</tbody>`;
+ const t=[];if(st){t.push([st.ev.toLocaleString('en-US'),'likelihood calls']);
+  if(G.name=='ns'){t.push([S.done?minus((S.lnZ).toFixed(2))+' ± '+S.err.toFixed(2):minus(S.lnZ.toFixed(2)),'ln Z (nested)'],[minus(f.lnZ.toFixed(2)),'ln Z (exact)'])}
+  else{t.push([(st.acc*100).toFixed(0)+'%','acceptance'],[isFinite(st.tau)?st.tau.toFixed(1):'…','autocorr. time τ'])}
+  t.push([isFinite(st.ess)?Math.round(st.ess).toLocaleString('en-US'):'…','effective samples'],[isFinite(st.ess)&&st.ev?(st.ess/st.ev*1000).toFixed(1):'…','ESS per 1000 calls'])}
+ $('tiles').innerHTML=t.map(([a,b])=>`<div class="tile"><b>${a}</b><span>${b}</span></div>`).join('');
+ $('tnote').textContent=!truthOK()?'The truth has curvature but the model is a straight line, so a and b have no true value: the line is the best straight approximation.':S&&!S.done?'Still running: numbers update as the chain grows.':''}
+
+/* ---------- comparison ---------- */
+function drawCmp(){const A=F2,Bp=F3,key=dataKey();
+ const ns=k=>NSRES[k]&&NSRES[k].key==key?`${minus(NSRES[k].lnZ.toFixed(2))} ± ${NSRES[k].err.toFixed(2)}`:'run nested';
+ const row=(nm,f)=>`<tr><td>${nm}</td><td class="n">${f.k}</td><td class="n">${f.chi.toFixed(1)}</td><td class="n">${(f.chi/f.nu).toFixed(2)}</td><td class="n">${f.AIC.toFixed(1)}</td><td class="n">${f.BIC.toFixed(1)}</td><td class="n">${minus(f.lnZ.toFixed(2))}</td><td class="n">${ns(f.k)}</td></tr>`;
+ $('ctab').innerHTML=`<thead><tr><th>Model</th><th>k</th><th>χ²<sub>min</sub></th><th>χ²/ν</th><th>AIC</th><th>BIC</th><th>ln Z exact</th><th>ln Z nested</th></tr></thead><tbody>${row('Straight line',A)}${row('Parabola',Bp)}</tbody>`;
+ const dA=A.AIC-Bp.AIC,dB=A.BIC-Bp.BIC,lB=Bp.lnZ-A.lnZ;
+ const word=(v,th,ws)=>{const a=Math.abs(v);let q=0;while(q<th.length&&a>=th[q])q++;return ws[q]};
+ const who=v=>v>0?'parabola':'line';
+ const V=[['ΔAIC',dA,15,word(dA,[2,4,10],['no real preference','weak preference','considerably less support for the other','other model ruled out']),'AIC(line) − AIC(par)'],
+  ['ΔBIC',dB,15,word(dB,[2,6,10],['not worth a mention','positive','strong','very strong']),'BIC(line) − BIC(par)'],
+  ['ln B',lB,7.5,word(lB,[1,2.5,5],['inconclusive','weak','moderate','strong']),'ln Z(par) − ln Z(line)']];
+ $('verd').innerHTML=`<div class="ends" style="margin-left:162px;margin-right:222px"><span>favours the line</span><span>favours the parabola</span></div>`+V.map(([n,v,sc,wd,def])=>{const x=Math.max(-1,Math.min(1,v/sc))*50;
+  return`<div class="vr"><div><b>${n}</b><br><span class="small">${def}</span></div><div class="trk"><i style="left:${x<0?50+x:50}%;width:${Math.abs(x)}%;background:${v>0?'var(--or)':'var(--navy)'}"></i></div><div class="t"><b>${minus(v.toFixed(2))}</b> · ${Math.abs(v)<1e-9?'tie':wd+(Math.abs(v)>=(n=='ln B'?1:2)?', '+who(v):'')}</div></div>`}).join('')+
+  `<p class="small" style="margin:0">Scales: Burnham &amp; Anderson 2002 for AIC, Kass &amp; Raftery 1995 (JASA 90, 773) for BIC, Jeffreys scale as in Trotta 2008 (Contemp. Phys. 49, 71) for ln B. For large N, −2 ln B ≈ ΔBIC: here −2 ln B = ${minus((-2*lB).toFixed(2))} against −ΔBIC = ${minus((-dB).toFixed(2))}.</p>`;
+ const all=[A.lnLmax,Bp.lnLmax],ref=Math.min(...all),occ=[A.lnOcc,Bp.lnOcc],om=Math.max(...occ.map(Math.abs));
+ const fitmax=Math.max(...all.map(v=>v-ref),1);
+ $('occ').innerHTML=[['Straight line',A],['Parabola',Bp]].map(([nm,f])=>`<div><h3 style="margin-bottom:8px">${nm}</h3>
+  <div class="small">fit term ln L<sub>max</sub>, relative to the worse fit: <b style="color:var(--ink)">+${(f.lnLmax-ref).toFixed(2)}</b></div><div class="bar o" style="width:${Math.max(1,(f.lnLmax-ref)/fitmax*100)}%;margin:4px 0 12px"></div>
+  <div class="small">Occam factor ln[(2π)<sup>k/2</sup>|C|<sup>1/2</sup>/V]: <b style="color:var(--ink)">${minus(f.lnOcc.toFixed(2))}</b></div><div class="bar" style="width:${Math.abs(f.lnOcc)/om*100}%;margin:4px 0 12px"></div>
+  <div class="small">ln Z = ln L<sub>max</sub> + Occam = <b style="color:var(--ink)">${minus(f.lnZ.toFixed(2))}</b></div></div>`).join('')}
+
+/* ---------- run all ---------- */
+function runAll(){const keep=CUR,k=G.k,f=FT(),out={};
+ for(const n of NAMES){const s=MAKE[n]();CUR=s;let guard=0;while(!s.done&&guard++<2e5)s.tick();const st=stats(s);out[n]=st;if(n=='ns')NSRES[k]={lnZ:s.lnZ,err:s.err,key:dataKey()}}
+ CUR=keep;RUNALL.k=k;RUNALL.key=dataKey();RUNALL.out=out;drawRunAll();drawCmp()}
+function drawRunAll(){if(!RUNALL.out||RUNALL.key!=dataKey()||RUNALL.k!=G.k){$('rtab').innerHTML='';$('rastat').textContent=RUNALL.out?'Data or model changed: run again.':'';return}
+ const f=FT(),k=f.k,o=RUNALL.out,mx=Math.max(...NAMES.map(n=>o[n].ess/o[n].ev*1000||0));
+ $('rastat').textContent=`${k==2?'Straight line':'Parabola'}, N = ${D.N}, σ = ${D.s}`;
+ $('rtab').innerHTML=`<thead><tr><th>Sampler</th>${[...Array(k)].map((_,p)=>`<th>${LBL[p]}</th>`).join('')}<th>Calls</th><th>Accept</th><th>ESS per 1000 calls</th></tr></thead><tbody>`+
+  `<tr><td>Exact</td>${f.mu.map((m,p)=>`<td class="n">${minus(pmS(m,f.sd[p]))}</td>`).join('')}<td></td><td></td><td></td></tr>`+
+  NAMES.map(n=>{const s=o[n],e=s.ess/s.ev*1000;return`<tr><td>${INFO[n].short}</td>${s.mo.m.map((m,p)=>`<td class="n">${minus(pmS(m,s.mo.s[p]))}</td>`).join('')}<td class="n">${s.ev.toLocaleString('en-US')}</td><td class="n">${(s.acc*100).toFixed(0)}%</td><td><div class="cell"><div class="bar${n==G.name?' o':''}" style="width:${Math.max(2,e/mx*120)}px"></div><span class="n">${e.toFixed(1)}</span></div></td></tr>`}).join('')+'</tbody>'}
+
+/* ---------- controls ---------- */
+$('sbox').innerHTML=NAMES.map(n=>`<button id="s-${n}">${INFO[n].short}</button>`).join('');
+$('cards').innerHTML=NAMES.map(n=>`<div class="card"><h3>${INFO[n].name}</h3><p class="small" style="margin:2px 0 0">${INFO[n].tag}</p><p>${INFO[n].how}</p><p><b>What it looks like.</b> ${INFO[n].look}</p>
+ <div class="row"><button id="w-${n}">Watch it</button><button id="c-${n}">Copy Python</button><span class="small" id="cs-${n}"></span></div><pre><code>${INFO[n].code.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</code></pre></div>`).join('');
+function syncUI(){kick();$('m2').setAttribute('aria-pressed',G.k==2);$('m3').setAttribute('aria-pressed',G.k==3);
+ for(const n of NAMES)$('s-'+n).setAttribute('aria-pressed',n==G.name);
+ $('mform').innerHTML=G.k==2?'y = a + b x':'y = a + b x + c x²';
+ const T=TUNE[G.name];$('tunel').textContent=T.lab;$('tune').value=tsl[G.name];$('tunev').textContent=T.show(G.tune[G.name]);
+ $('pairbox').hidden=G.k==2;['01','02','12'].forEach(q=>$('p'+q).setAttribute('aria-pressed',q==G.pair.join('')));
+ $('play').textContent=G.run?'Pause':S&&S.done?'Finished':'Play';
+ const tps=10**(G.speed/25-1);$('spl').textContent=tps<1?`1 move per ${Math.round(1/tps)} frames`:`${Math.round(tps)} moves per frame`;
+ $('dc').value=P.c;$('dcv').textContent=P.c.toFixed(2);$('ds').value=P.sig;$('dsv').textContent=P.sig.toFixed(2);$('dn').value=P.N;$('dnv').textContent=P.N;$('cw').value=P.cw;$('cwv').textContent=P.cw.toFixed(1);
+ $('how').textContent=INFO[G.name].how;
+ const capP={mh:'Shaded: exact 68% and 95% region. Navy: the chain. Orange dot: current position; dashed line: last proposal (red cross = refused). Dotted box: prior edge.',
+  em:'Shaded: exact 68% and 95% region. Navy dots: the 24 walkers with short trails. Orange ring: the partner walker; dashed line: the stretch move (red cross = refused).',
+  hmc:'Shaded: exact 68% and 95% region. Orange: the leapfrog trajectory being integrated (red = refused at the energy test). Navy: accepted endpoints, which form the chain.',
+  ns:'Rings: live points. Dashed orange: current likelihood contour L*. Red cross: the point just removed; orange dot: its replacement. Navy dots: dead points, darker = more posterior weight.'};
+ $('capP').textContent=capP[G.name];
+ $('capT').textContent=G.name=='ns'?'Left: posterior weight of each dead point against the prior volume still enclosed; the bump is where the evidence comes from. Right: ln Z converging to the exact value.':'Trace plots. Grey band: burn-in, dropped from the corner plot. Orange band: exact posterior mean ± 1σ. Dashed: true value.'}
+function reset(keep){const was=G.run;S=MAKE[G.name]();G.view=null;G.draws=[];G.mean=null;G.run=keep?was:false;sizeAll();refreshPost();syncUI()}
+function refreshPost(){if(S){const sm=samples(S);const mo=sm.length>60?moments(sm,G.k):null;G.mean=mo?mo.m:null;
+  G.draws=[];if(sm.length>60){const W=sm.reduce((a,s)=>a+s.w,0);for(let q=0;q<30;q++){let u=rnd()*W,z=0;while(z<sm.length-1&&(u-=sm[z].w)>0)z++;G.draws.push(sm[z].t)}}}
+ drawCorner();drawPostText()}
+function newData(){makeData();reset(1);drawCmp();drawRunAll()}
+function finished(){G.run=false;if(S.name=='ns')NSRES[G.k]={lnZ:S.lnZ,err:S.err,key:dataKey()};refreshPost();drawCmp();syncUI()}
+$('m2').onclick=()=>{G.k=2;G.pair=[0,1];reset(1);drawRunAll()};$('m3').onclick=()=>{G.k=3;reset(1);drawRunAll()};
+for(const n of NAMES){$('s-'+n).onclick=()=>{G.name=n;reset(1);drawRunAll()};
+ $('w-'+n).onclick=()=>{G.name=n;reset();G.run=true;syncUI();document.querySelector('.stage').scrollIntoView({behavior:'smooth'})};
+ $('c-'+n).onclick=async()=>{try{await navigator.clipboard.writeText(INFO[n].code);$('cs-'+n).textContent='Copied'}catch(e){$('cs-'+n).textContent='Select the code below to copy'}}}
+['01','02','12'].forEach(q=>$('p'+q).onclick=()=>{G.pair=[+q[0],+q[1]];G.view=null;syncUI()});
+$('play').onclick=()=>{if(S.done)return;G.run=!G.run;syncUI()};
+$('step').onclick=()=>{if(S.done)return;G.run=false;CUR=S;S.tick();if(S.done)finished();refreshPost();syncUI()};
+$('reset').onclick=()=>reset(1);
+$('speed').oninput=e=>{G.speed=+e.target.value;syncUI()};
+$('tune').oninput=e=>{const n=G.name;tsl[n]=+e.target.value;G.tune[n]=TUNE[n].map(tsl[n]);if(!TUNE[n].live)reset(1);syncUI()};
+$('dc').oninput=e=>{P.c=+e.target.value;newData()};$('ds').oninput=e=>{P.sig=+e.target.value;newData()};$('dn').oninput=e=>{P.N=+e.target.value;newData()};
+$('dnew').onclick=()=>{P.seed++;newData()};$('cw').oninput=e=>{P.cw=+e.target.value;newData()};
+$('runall').onclick=()=>{$('rastat').textContent='Running…';setTimeout(runAll,20)};
+
+/* ---------- sizing and loop ---------- */
+function sizeAll(){const k=G.k;for(const id of['cvD','cvP']){const c=$(id);c.style.height=Math.round(c.clientWidth*.78)+'px'}
+ const t=$('cvT');t.style.height=(G.name=='ns'?(t.clientWidth>620?240:420):34+k*78+(k-1)*10)+'px';
+ const c=$('cvC');c.style.height=c.clientWidth+'px';drawAll()}
+function drawAll(){if(!S)return;kick();drawData();drawParam();drawTrace();refreshPost()}
+const ro=new ResizeObserver(()=>sizeAll());
+let accu=0,fr=0,raf=0;
+const kick=()=>{if(!raf)raf=requestAnimationFrame(loop)};
+function loop(){raf=0;if(G.run&&S&&!S.done){accu+=10**(G.speed/25-1);let n=Math.floor(accu);accu-=n;const t0=performance.now();CUR=S;
+  while(n-->0&&!S.done&&performance.now()-t0<14)S.tick();if(n>0)accu=0;
+  if(S.done)finished();else if(++fr%20==0)refreshPost()}
+ drawData();drawParam();drawTrace();
+ $('live').innerHTML=S?stats0():'';
+ if(G.run||G.moving)kick()}
+function stats0(){const f=FT();if(S.name=='ns')return`Iteration <b>${S.i}</b>, ${S.ev.toLocaleString('en-US')} likelihood calls<br>ln Z so far <b>${minus(S.lnZ===-Infinity?'…':S.lnZ.toFixed(2))}</b> (exact ${minus(f.lnZ.toFixed(2))})${S.done?'<br>Converged: Δln Z < 0.01':''}`;
+ const n=S.chains[0].length-1,u=S.name=='em'?'iterations':S.name=='hmc'?'trajectories':'steps';
+ return`<b>${n.toLocaleString('en-US')}</b> ${u} of ${S.max.toLocaleString('en-US')}, ${S.ev.toLocaleString('en-US')} calls<br>acceptance <b>${S.prop?(S.acc/S.prop*100).toFixed(0):0}%</b>${S.name=='hmc'?`, ε = ${(G.tune.hmc*S.e0).toFixed(3)}, about ${S.L} leapfrog steps`:''}${S.done?'<br>Finished':''}`}
+
+function boot(d){d=d||{};if(d.P)Object.assign(P,d.P);if(d.k)G.k=d.k;if(d.name&&INFO[d.name])G.name=d.name;if(d.tsl)Object.assign(tsl,d.tsl);if(d.speed!=null)G.speed=d.speed;
+ for(const n of NAMES)G.tune[n]=TUNE[n].map(tsl[n]);$('speed').value=G.speed;
+ readCols();makeData();S=MAKE[G.name]();syncUI();drawCmp();
+ for(const id of['cvD','cvP','cvT','cvC'])ro.observe($(id));sizeAll();
+ G.run=!matchMedia('(prefers-reduced-motion: reduce)').matches;syncUI()}
+const refreshCols=()=>{readCols();drawAll()};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',refreshCols);
+const mo2=new MutationObserver(refreshCols);mo2.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+window.claude?.hot?.snapshot?.(()=>({P,k:G.k,name:G.name,tsl,speed:G.speed}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

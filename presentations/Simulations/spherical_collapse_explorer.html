@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spherical collapse explorer</title>
+<meta name="claude:search" content="Interactive teaching page that runs a gravitational N-body simulation of a collapsing sphere in the browser and compares it with the spherical collapse (top-hat, cycloid) model. Particles expand, turn around, collapse and virialize beside plots of radius, density contrast and virial ratio, with a table of model against simulation: turnaround, 18 pi^2, virial radius, ejected mass. For a cosmology course.">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0c1420);--ink:light-dark(#14213d,#e7edf6);--mut:light-dark(#566275,#9caac0);
+--navy:light-dark(#1f3a5f,#8fb6e8);--top:light-dark(#1f3a5f,#13253c);--or:light-dark(#d4701a,#f29a48);
+--red:light-dark(#b8322a,#ff7468);--cream:light-dark(#fbf6ea,#162133);--rule:light-dark(#dbe1ea,#26354d);--panel:light-dark(#f6f8fb,#111c2c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,"Segoe UI",system-ui,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px)}h2{font-size:clamp(26px,3vw,36px);margin-bottom:10px}h3{font-size:19px}
+.band{padding-block:clamp(26px,4vw,56px);padding-inline:max(4vw,16px)}
+.in{max-width:1240px;margin:auto}
+.top{background:var(--top);color:#fff;padding-bottom:24px}
+.top p{max-width:68ch;color:#d8e2f0;margin:12px 0 0;font-size:17px}
+.lede{max-width:70ch;color:var(--mut);margin:0 0 20px}
+.stage{padding-top:22px}
+.grid{display:grid;grid-template-columns:270px minmax(0,1fr);gap:22px;align-items:start}
+.plots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.cap{font-size:13px;color:var(--mut);margin:4px 0 0}
+canvas{display:block;width:100%;background:var(--panel);border-radius:8px}
+#cvS{aspect-ratio:1;touch-action:none;cursor:grab}#cvR{aspect-ratio:1}#cvD,#cvE{aspect-ratio:1.75}.dev{font-weight:600}.good{color:var(--navy)}.bad{color:var(--red)}#cvN,#cvP{aspect-ratio:1.35}#clock{font:600 22px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+tr.g td{font-weight:600;background:var(--panel)}ol li{margin-bottom:12px;max-width:80ch}
+aside{display:grid;gap:14px;background:var(--cream);border-radius:10px;padding:16px}
+aside h3{font-size:15px;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+button{font:500 15px Inter,sans-serif;min-height:44px;padding:8px 13px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--navy)}
+button[aria-pressed=true]{background:var(--navy);color:var(--bg);border-color:var(--navy)}
+button.go{background:var(--or);border-color:var(--or);color:#fff;font-weight:600}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.seg button{flex:1 1 auto}
+label{display:block;font-size:14px;color:var(--mut)}
+label b{color:var(--ink);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--or);height:30px}
+#live{font-size:14px;line-height:1.5;color:var(--ink);background:var(--bg);border-radius:8px;padding:10px}
+#how{font-size:14px;color:var(--ink);margin:0}
+.post{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--mut);font-size:14px}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin:18px 0}
+.tile{border-top:2px solid var(--rule);padding-top:6px}
+.tile b{display:block;font:600 28px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.tile span{font-size:13px;color:var(--mut)}
+.eq{background:var(--cream);border-radius:10px;padding:14px 18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 24px;margin:14px 0 22px}
+.eq div{font-size:15px}.eq i{font-family:"Times New Roman",serif;font-size:17px}
+.verdict{display:grid;gap:14px;margin:20px 0}
+.vr{display:grid;grid-template-columns:150px minmax(0,1fr) 210px;gap:12px;align-items:center}
+.trk{position:relative;height:26px;background:var(--panel);border-radius:4px}
+.trk::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--mut)}
+.trk i{position:absolute;top:3px;bottom:3px;border-radius:3px}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.vr .t{font-size:14px}.vr .t b{font-size:17px;font-variant-numeric:tabular-nums}
+.occ{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.bar{height:14px;background:var(--navy);border-radius:3px}
+.bar.o{background:var(--or)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:22px;margin-top:24px}
+.card{border-top:3px solid var(--navy);padding-top:12px}
+.card p{margin:8px 0}
+pre{background:var(--panel);border-radius:8px;padding:12px;font:13.5px/1.5 ui-monospace,Consolas,"Cascadia Mono",Menlo,monospace;overflow-x:auto;margin:8px 0 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.small{font-size:13px;color:var(--mut)}
+.scroll{overflow-x:auto}
+.cell{display:flex;align-items:center;gap:8px}.cell .bar{flex:none}
+footer{font-size:13px;color:var(--mut)}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.post{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.plots{grid-template-columns:minmax(0,1fr)}.vr{grid-template-columns:minmax(0,1fr)}.occ{grid-template-columns:minmax(0,1fr)}
+table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.ends{margin:0!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band top"><div class="in">
+<h1>Spherical collapse explorer</h1>
+<p>A sphere slightly denser than the universe expands, stops, and falls back. The model on the board gives its whole history in one line. Here the same sphere is also run as an N-body simulation, particle by particle, so you can read off how close the model gets.</p>
+</div></header>
+
+<section class="band stage"><div class="in grid">
+<aside>
+ <div id="clock">t = 0.10 t<sub>ta</sub></div>
+ <div class="row"><button class="go" id="play">Play</button><button id="end">Run to end</button><button id="reset">Restart</button></div>
+ <label>Speed <b id="spv"></b><input type="range" id="sp" min="0.1" max="1.5" step="0.1" value="0.4"></label>
+ <div><h3>Start from</h3><div class="seg" id="pre"></div><p class="small" id="prt" style="margin:8px 0 0"></p></div>
+ <label>Clumpiness δ<sub>rms</sub>/δ<sub>sphere</sub> = <b id="subv"></b><input type="range" id="sub" min="0" max="1.5" step="0.1"></label>
+ <label>Flattening e = <b id="flatv"></b><input type="range" id="flat" min="0" max="0.2" step="0.02"></label>
+ <label>Central peak ε = <b id="epsv"></b><input type="range" id="eps" min="0" max="0.5" step="0.05"></label>
+ <div><h3>Particles</h3><div class="seg" id="ns"></div></div>
+ <button id="seed">New random sphere</button>
+ <div id="live"></div>
+</aside>
+<div class="plots">
+ <div><canvas id="cvS"></canvas><p class="cap">The simulation in physical size. Orange: the model sphere. Grey: a sphere of the same mass in the mean universe. Red: particles that have escaped. Drag to rotate. <button id="zoom" style="min-height:44px;padding:4px 10px;margin-top:4px">Zoom in</button></p></div>
+ <div><canvas id="cvR"></canvas><p class="cap">Radii holding 25%, 50% and 75% of the mass. Solid: N-body. Dashed orange: the cycloid of that shell, then half its turnaround radius from t<sub>coll</sub> on.</p></div>
+ <div><canvas id="cvD"></canvas><p class="cap">Mean density inside the half-mass radius over the background. The model runs to infinity at t = 2; the dotted line is 18π² ≈ 178, defined at t = 2.</p></div>
+ <div><canvas id="cvE"></canvas><p class="cap">Virial ratio 2K/|W|. Equilibrium is 1. The model assumes the sphere gets there at t = 2; the simulation overshoots and rings.</p></div>
+</div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="in">
+<h2>How close is the model?</h2>
+<p class="lede">Your run, next to reference runs made with 4000 particles (mean and scatter over different random spheres). Rows fill in as the run passes each stage.</p>
+<div class="tiles" id="tiles"></div>
+<div class="scroll"><table id="tab" class="stack"></table></div>
+<p class="small" id="tnote"></p>
+</div></section>
+
+<section class="band"><div class="in">
+<h2 id="convh">More particles, same answer?</h2>
+<p class="lede" id="convp"></p>
+<div class="post">
+ <div><canvas id="cvN" style="background:var(--panel)"></canvas><p class="cap">Virial radius of the halo, divided by the model value, against particle number. Points: mean of 3 to 8 random spheres. Bars: scatter between them.</p></div>
+ <div><canvas id="cvP" style="background:var(--panel)"></canvas><p class="cap">Your halo now: density in shells, over the background at t<sub>coll</sub>. Orange: the uniform sphere the model puts in its place. The simulated halo is dense in the centre and has a long tail, so “the” radius depends on the definition.</p></div>
+</div>
+</div></section>
+
+<section class="band" style="background:var(--cream)"><div class="in">
+<h2>What each side computes</h2>
+<div class="eq" style="background:var(--bg)">
+ <div><b>Model: one equation</b><br><i>R̈ = −GM/R²</i><br><span class="small">M inside the shell is constant, so shells must never cross</span></div>
+ <div><b>Its solution</b><br><i>R = ½R<sub>ta</sub>(1 − cos θ)</i><br><i>t = t<sub>ta</sub>(θ − sin θ)/π</i></div>
+ <div><b>End state, put in by hand</b><br><i>R<sub>vir</sub> = ½R<sub>ta</sub></i> at <i>t = 2t<sub>ta</sub></i><br><span class="small">energy conservation plus 2K + W = 0, giving Δ = 18π²</span></div>
+ <div><b>N-body: every pair</b><br><i>ẍ<sub>i</sub> = −Gm Σ (x<sub>i</sub>−x<sub>j</sub>)/(r<sub>ij</sub>² + ϵ²)<sup>3/2</sup></i><br><span class="small">shells may cross, clumps may form, particles may escape</span></div>
+</div>
+<h3 style="margin-bottom:10px">Try this</h3>
+<ol>
+<li><b>The model at its best.</b> Run “Clumpy sphere” and stop at t = 1. The half-mass shell is on its cycloid to a few per cent. Why does the model still work for a clumpy sphere, and why do the 25% and 75% shells miss by more?</li>
+<li><b>The missing singularity.</b> Watch t = 2. The model radius goes to zero. What sets the smallest radius in the simulation? Compare “Perfect sphere” with “Clumpy sphere”.</li>
+<li><b>Who pays for the escapers?</b> Run “Perfect sphere”. The red particles leave with positive energy. Use energy conservation to explain why the halo they leave behind is smaller than ½R<sub>ta</sub>.</li>
+<li><b>Pancakes.</b> Run “Flattened” and drag to see it from the side. Which axis collapses first, and what does that do to the collapse time?</li>
+</ol>
+<h3 style="margin:20px 0 4px">The integrator in ten lines</h3>
+<pre>G = np.pi**2/8                      # units R_ta = t_ta = M = 1
+def acc(x):                         # direct sum over all pairs
+    d  = x[None,:,:] - x[:,None,:]
+    r2 = (d**2).sum(-1) + eps**2
+    return G/N*(d/r2[...,None]**1.5).sum(1)
+
+a = acc(x)                          # x, v start on the cycloid at t = 0.1
+while t &lt; 6:
+    dt = 0.25*np.sqrt(eps/np.linalg.norm(a, axis=1).max())
+    v += a*dt/2;  x += v*dt;  a = acc(x);  v += a*dt/2;  t += dt    # leapfrog</pre>
+</div></section>
+
+<footer class="band"><div class="in">Einstein–de Sitter background, Λ = 0, isolated sphere in physical coordinates, start at t = 0.1 t<sub>ta</sub> (linear δ = 0.23). Units: R<sub>ta</sub> and t<sub>ta</sub> of the whole sphere. For 10<sup>12</sup> M<sub>⊙</sub> collapsing at 13.8 Gyr they are 0.56 Mpc and 6.9 Gyr; for 10<sup>15</sup> M<sub>⊙</sub>, 5.6 Mpc. Clumps are 40 random waves of wavelength 0.4–1 R in the growing mode. Softening ϵ = R<sub>ta</sub>/(4N<sup>1/3</sup>), growing with the sphere until turnaround. Read more: Gunn &amp; Gott 1972, ApJ 176, 1; van Albada 1982, MNRAS 201, 939; Fillmore &amp; Goldreich 1984, ApJ 281, 1; Bryan &amp; Norman 1998, ApJ 495, 80.</div></footer>
+<i id="probe" hidden></i>
+
+<script>
+{
+/*ENGINE*/
+const GG=Math.PI**2/8,T0=.1,TEND=6,V18=18*Math.PI**2;
+const mul=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const gn=r=>{let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())};
+
+const thOf=t=>{let a=0,b=2*Math.PI;for(let i=0;i<50;i++){const m=(a+b)/2;(m-Math.sin(m))/Math.PI<t?a=m:b=m}return(a+b)/2};
+const cyc=t=>{const h=thOf(t);return[(1-Math.cos(h))/2,Math.PI/2*Math.sin(h)/(1-Math.cos(h))]};
+const rhoBg=t=>1/(6*Math.PI*GG*t*t),VOL=4*Math.PI/3;
+const tta=(m,e)=>((m+.03)/1.03)**(1.5*e);
+const shell=(m,e,t)=>{const T=tta(m,e),R=(m*T*T)**(1/3);return t<2*T?R*cyc(t/T)[0]:R/2};
+function initial(p){const r=mul(7919*p.seed+13),N=p.N,x=new Float64Array(3*N),v=new Float64Array(3*N),o1=r(),o2=r(),dl=1.686*(T0/2)**(2/3);
+ const H=new Float64Array(N);let R=0;
+ for(let i=0;i<N;i++){const m=(i+.5)/N,T=tta(m,p.eps),c=cyc(T0/T);R=(m*T*T)**(1/3)*c[0];H[i]=c[1]/T/c[0];
+  const cz=2*((o1+i*.7548776662466927)%1)-1,ph=2*Math.PI*((o2+i*.5698402909980532)%1),s=Math.sqrt(1-cz*cz);
+  x[3*i]=R*s*Math.cos(ph);x[3*i+1]=R*s*Math.sin(ph);x[3*i+2]=R*cz}
+ const nk=40,W=[];for(let j=0;j<nk;j++){const d=[gn(r),gn(r),gn(r)],l=Math.hypot(...d),k=2*Math.PI/R*(1+1.5*r());W.push([d[0]/l,d[1]/l,d[2]/l,k,2*Math.PI*r(),p.sub*dl*Math.sqrt(2/nk)/k])}
+ const d=new Float64Array(3*N);let a=0,b=0;
+ for(let i=0;i<N;i++){const X=x[3*i],Y=x[3*i+1],Z=x[3*i+2];
+  for(const w of W){const s=w[5]*Math.sin(w[3]*(X*w[0]+Y*w[1]+Z*w[2])+w[4]);d[3*i]+=s*w[0];d[3*i+1]+=s*w[1];d[3*i+2]+=s*w[2]}
+  a+=d[3*i]*X+d[3*i+1]*Y+d[3*i+2]*Z;b+=X*X+Y*Y+Z*Z}
+ const f=[Math.exp(p.flat)-1,0,Math.exp(-p.flat)-1],cx=[0,0,0],cv=[0,0,0];
+ for(let i=0;i<3*N;i++){const q=i%3,D=d[i]-x[i]*a/b+x[i]*f[q];v[i]=x[i]*H[(i-q)/3];x[i]+=D;v[i]=v[i]*1+D*(H[(i-q)/3]+2/(3*T0));cx[q]+=x[i]/N;cv[q]+=v[i]/N}
+ for(let i=0;i<3*N;i++){x[i]-=cx[i%3];v[i]-=cv[i%3]}
+ return{x,v}}
+/* direct sum over pairs, Plummer softening; S arrays: x,y,z separate for speed */
+function force(x,N,e2,gm,a,p){a.fill(0);p.fill(0);
+ for(let i=0;i<N;i++){const xi=x[3*i],yi=x[3*i+1],zi=x[3*i+2];let ax=0,ay=0,az=0,pp=0;
+  for(let j=i+1,k=3*j;j<N;j++,k+=3){const dx=x[k]-xi,dy=x[k+1]-yi,dz=x[k+2]-zi,q=1/Math.sqrt(dx*dx+dy*dy+dz*dz+e2),g=q*q*q;
+   ax+=dx*g;ay+=dy*g;az+=dz*g;pp+=q;a[k]-=dx*g;a[k+1]-=dy*g;a[k+2]-=dz*g;p[j]+=q}
+  a[3*i]+=ax;a[3*i+1]+=ay;a[3*i+2]+=az;p[i]+=pp}
+ let m=0;for(let i=0;i<N;i++){p[i]*=-gm;const A=(a[3*i]*=gm),B=(a[3*i+1]*=gm),C=(a[3*i+2]*=gm);m=Math.max(m,A*A+B*B+C*C)}
+ return Math.sqrt(m)}
+class Sim{
+ constructor(p){this.p={...p};const N=this.N=p.N;Object.assign(this,initial(p));this.gm=GG/N;this.a=new Float64Array(3*N);this.ph=new Float64Array(N);
+  this.e0=.25*N**(-1/3);this.t=T0;this.esc=new Uint8Array(N);this.log=[];this.am=force(this.x,N,this.ep()**2,this.gm,this.a,this.ph);this.measure()}
+ ep(){return this.t<1?this.e0*cyc(this.t)[0]:this.e0}
+ step(){const {x,v,a,N}=this,dt=Math.min(.25*Math.sqrt(this.ep()/this.am),.02,.1*this.t);
+  for(let i=0;i<3*N;i++){v[i]+=.5*dt*a[i];x[i]+=dt*v[i]}this.t+=dt;
+  this.am=force(x,N,this.ep()**2,this.gm,a,this.ph);for(let i=0;i<3*N;i++)v[i]+=.5*dt*a[i];
+  if(this.t>this.log[this.log.length-1].t+.01)this.measure()}
+ measure(){const {x,v,N,ph}=this;let id=[...Array(N).keys()],c,u;const d2=new Float64Array(N);
+  for(;;){c=[0,0,0];u=[0,0,0];for(const i of id)for(let q=0;q<3;q++){c[q]+=x[3*i+q]/id.length;u[q]+=v[3*i+q]/id.length}
+   for(let i=0;i<N;i++)d2[i]=(x[3*i]-c[0])**2+(x[3*i+1]-c[1])**2+(x[3*i+2]-c[2])**2;
+   if(id.length<=.55*N)break;id.sort((i,j)=>d2[i]-d2[j]);id.length=Math.floor(id.length*.8)}
+  const r=Float64Array.from(d2,Math.sqrt).sort();let K=0,W=0,b=0;
+  for(let i=0;i<N;i++){K+=.5*(v[3*i]**2+v[3*i+1]**2+v[3*i+2]**2)/N;W+=.5*ph[i]/N;
+   const e=.5*((v[3*i]-u[0])**2+(v[3*i+1]-u[1])**2+(v[3*i+2]-u[2])**2)+ph[i];this.esc[i]=e>=0;b+=e<0}
+  let m=0;const lim=V18*rhoBg(this.t);for(let i=0;i<N;i++)if((i+1)/N/(VOL*r[i]**3)>lim)m=i+1;
+  this.c=c;this.r=r;this.log.push({t:this.t,r25:r[N>>2],r50:r[N>>1],r75:r[3*N>>2],K,W,fb:b/N,m178:m/N})}
+ bound(){const {N,esc,x,v}=this,id=[];for(let i=0;i<N;i++)if(!esc[i])id.push(i);const n=id.length,X=new Float64Array(3*n),a=new Float64Array(3*n),p=new Float64Array(n),u=[0,0,0];
+  id.forEach((i,k)=>{for(let q=0;q<3;q++){X[3*k+q]=x[3*i+q];u[q]+=v[3*i+q]/n}});force(X,n,this.ep()**2,this.gm,a,p);
+  let W=0,K=0,vir=0;id.forEach((i,k)=>{W+=.5*p[k]/N;for(let q=0;q<3;q++){K+=.5*(v[3*i+q]-u[q])**2/N;vir-=a[3*k+q]*X[3*k+q]/N}});
+  const fb=n/N,R=.6*GG*fb*fb/Math.abs(W),c=this.c,r=id.map(i=>Math.hypot(x[3*i]-c[0],x[3*i+1]-c[1],x[3*i+2]-c[2])).sort((a,b)=>a-b);
+  return{virial:2*K/vir,R_vir:R,Delta:fb/(VOL*R**3)/rhoBg(2),r50:r[n>>1]*2**(1/3),unbound:1-fb}}
+ summary(){const L=this.log,o={},T=tta(.5,this.p.eps),two=2**(1/3);
+  if(this.t>1.35*T){let j=0;for(let i=0;i<L.length;i++)if(L[i].t<1.6*T&&L[i].r50>L[j].r50)j=i;
+   const S=L.filter(l=>Math.abs(l.t-L[j].t)<.25*T),t0=L[j].t;let s=[0,0,0,0,0],y=[0,0,0];
+   for(const l of S){const z=l.t-t0;for(let q=0;q<5;q++)s[q]+=z**q;for(let q=0;q<3;q++)y[q]+=l.r50*z**q}
+   const det=(a,b,c,d,e,f,g,h,i)=>a*(e*i-f*h)-b*(d*i-f*g)+c*(d*h-e*g),D=det(s[0],s[1],s[2],s[1],s[2],s[3],s[2],s[3],s[4]);
+   const A=det(y[0],s[1],s[2],y[1],s[2],s[3],y[2],s[3],s[4])/D,B=det(s[0],y[0],s[2],s[1],y[1],s[3],s[2],y[2],s[4])/D,C=det(s[0],s[1],y[0],s[1],s[2],y[1],s[2],s[3],y[2])/D;
+   const z=-B/2/C,R=A+B*z+C*z*z;o.t_ta=t0+z;o.R_ta=R*two;o.d_ta=.5/(VOL*R**3)/rhoBg(t0+z)}
+  const w=L.filter(l=>l.t>1.3*T&&l.t<3);if(this.t>=3){const m=w.reduce((a,b)=>b.r50<a.r50?b:a);o.t_coll=m.t;o.R_min=m.r50*two}
+  if(this.t>=TEND)o.M178_late=L[L.length-1].m178;
+  if(this.t>=4)Object.assign(o,this.bound());return o}}
+function modelOf(e){const T=tta(.5,e);let I=0;for(let i=0;i<400;i++){const m=(i+.5)/400;I+=m**(2/3)*tta(m,e)**(-2/3)/400}
+ const R=.3/I;return{t_ta:T,R_ta:T**(2/3),d_ta:9*Math.PI**2/16,t_coll:2*T,R_min:0,M178_late:1,virial:1,R_vir:R,Delta:1/(VOL*R**3)/rhoBg(2),r50:T**(2/3)/2,unbound:0}}
+/*END*/
+const $=id=>document.getElementById(id),minus=s=>String(s).replace(/-/g,'\u2212');
+const ENS={"clumpy":{"500":{"t_ta":[1.0326,0.0395],"R_ta":[0.9863,0.0165],"d_ta":[6.1824,0.5131],"t_coll":[2.2655,0.0521],"R_min":[0.1996,0.0254],"M178_late":[0.738,0.0205],"virial":[0.9538,0.0244],"R_vir":[0.536,0.037],"Delta":[141.7455,29.6778],"r50":[0.3791,0.0355],"unbound":[0.0398,0.0253]},"1000":{"t_ta":[1.0059,0.0313],"R_ta":[0.9839,0.0155],"d_ta":[5.8988,0.2461],"t_coll":[2.2258,0.0473],"R_min":[0.1879,0.0256],"M178_late":[0.7518,0.021],"virial":[0.9824,0.0221],"R_vir":[0.4858,0.0372],"Delta":[188.1343,38.8537],"r50":[0.3553,0.0313],"unbound":[0.0533,0.0287]},"2000":{"t_ta":[0.9891,0.0304],"R_ta":[0.9701,0.0196],"d_ta":[5.948,0.1066],"t_coll":[2.2168,0.0234],"R_min":[0.1806,0.029],"M178_late":[0.7507,0.0176],"virial":[0.9747,0.0153],"R_vir":[0.4539,0.0435],"Delta":[228.6477,51.3622],"r50":[0.3299,0.0296],"unbound":[0.0692,0.033]},"4000":{"t_ta":[0.9839,0.0366],"R_ta":[0.9675,0.0132],"d_ta":[5.9316,0.23],"t_coll":[2.1808,0.0356],"R_min":[0.1761,0.0272],"M178_late":[0.7606,0.0187],"virial":[0.9868,0.0194],"R_vir":[0.4268,0.0248],"Delta":[266.5625,46.0564],"r50":[0.3146,0.0119],"unbound":[0.0798,0.0165]},"8000":{"t_ta":[0.9806,0.0384],"R_ta":[0.9656,0.0178],"d_ta":[5.927,0.1728],"t_coll":[2.1743,0.0082],"R_min":[0.1815,0.0242],"M178_late":[0.7547,0.0163],"virial":[0.9774,0.0169],"R_vir":[0.4309,0.0159],"Delta":[257.1257,27.5261],"r50":[0.3229,0.0175],"unbound":[0.078,0.007]}},"smooth":{"500":{"t_ta":[1.013,0.0094],"R_ta":[0.9969,0.0028],"d_ta":[5.7507,0.1023],"t_coll":[2.0587,0.0048],"R_min":[0.1083,0.022],"M178_late":[0.5958,0.0238],"virial":[0.9611,0.042],"R_vir":[0.5165,0.0453],"Delta":[155.238,34.0616],"r50":[0.4154,0.058],"unbound":[0.066,0.0389]},"1000":{"t_ta":[1.0183,0.0052],"R_ta":[1.0089,0.0019],"d_ta":[5.6068,0.0399],"t_coll":[2.0464,0.0136],"R_min":[0.1001,0.0058],"M178_late":[0.6069,0.0178],"virial":[0.9876,0.0318],"R_vir":[0.3091,0.0167],"Delta":[603.3348,96.4087],"r50":[0.2018,0.0156],"unbound":[0.2089,0.0131]},"2000":{"t_ta":[0.9956,0.0019],"R_ta":[0.9967,0.0008],"d_ta":[5.5581,0.0228],"t_coll":[2.0171,0.0017],"R_min":[0.0486,0.0053],"M178_late":[0.5723,0.0096],"virial":[0.9841,0.0233],"R_vir":[0.1914,0.0104],"Delta":[2240.6201,325.6066],"r50":[0.1252,0.0077],"unbound":[0.3013,0.0137]},"4000":{"t_ta":[1.0014,0.0012],"R_ta":[1.0011,0.0006],"d_ta":[5.5482,0.0046],"t_coll":[2.0087,0.0039],"R_min":[0.0498,0.0056],"M178_late":[0.5584,0.0061],"virial":[1.0003,0.0076],"R_vir":[0.1215,0.0067],"Delta":[7601.1233,1137.3952],"r50":[0.0803,0.0052],"unbound":[0.393,0.0103]},"8000":{"t_ta":[1.0027,0.0003],"R_ta":[1.0017,0.0001],"d_ta":[5.5545,0.0036],"t_coll":[2.0131,0.0014],"R_min":[0.0346,0.0054],"M178_late":[0.603,0.0067],"virial":[0.9905,0.0195],"R_vir":[0.0807,0.0012],"Delta":[26796.4795,1004.3231],"r50":[0.0526,0.001],"unbound":[0.3669,0.0045]}},"flat":{"500":{"t_ta":[1.2627,0.0437],"R_ta":[1.0706,0.0155],"d_ta":[7.2274,0.5794],"t_coll":[2.7604,0.2532],"R_min":[0.4732,0.0987],"M178_late":[0.7797,0.037],"virial":[0.9825,0.0359],"R_vir":[0.6219,0.0237],"Delta":[92.5263,10.5726],"r50":[0.5247,0.037],"unbound":[0.0053,0.0034]},"1000":{"t_ta":[1.2254,0.0709],"R_ta":[1.0503,0.0204],"d_ta":[7.1948,0.534],"t_coll":[2.7783,0.2201],"R_min":[0.4557,0.1063],"M178_late":[0.7973,0.0197],"virial":[0.9801,0.0271],"R_vir":[0.5993,0.0128],"Delta":[102.7593,6.728],"r50":[0.5076,0.0207],"unbound":[0.0064,0.0066]},"2000":{"t_ta":[1.1766,0.0444],"R_ta":[1.0355,0.0199],"d_ta":[6.9209,0.2427],"t_coll":[2.7371,0.2836],"R_min":[0.4408,0.1114],"M178_late":[0.7959,0.0215],"virial":[0.9752,0.0159],"R_vir":[0.5875,0.0088],"Delta":[108.9915,4.8966],"r50":[0.498,0.0125],"unbound":[0.0059,0.0042]},"4000":{"t_ta":[1.1698,0.0561],"R_ta":[1.0294,0.0236],"d_ta":[6.9614,0.3134],"t_coll":[2.8066,0.2289],"R_min":[0.4552,0.1189],"M178_late":[0.7874,0.0205],"virial":[0.966,0.0124],"R_vir":[0.5835,0.0033],"Delta":[111.2146,2.1364],"r50":[0.5103,0.0084],"unbound":[0.0054,0.0035]}},"peak":{"500":{"t_ta":[0.7437,0.0224],"R_ta":[0.8122,0.0146],"d_ta":[5.732,0.219],"t_coll":[1.7067,0.1981],"R_min":[0.3054,0.0226],"M178_late":[0.8718,0.0326],"virial":[0.9957,0.0364],"R_vir":[0.4701,0.0155],"Delta":[214.9434,20.8644],"r50":[0.3881,0.021],"unbound":[0.0,0.0]},"1000":{"t_ta":[0.7414,0.0192],"R_ta":[0.8118,0.0115],"d_ta":[5.7039,0.1063],"t_coll":[1.7126,0.1249],"R_min":[0.3004,0.0174],"M178_late":[0.8758,0.0145],"virial":[1.0087,0.023],"R_vir":[0.4495,0.0096],"Delta":[244.9958,14.953],"r50":[0.3799,0.0181],"unbound":[0.0005,0.0014]},"2000":{"t_ta":[0.7334,0.0209],"R_ta":[0.8089,0.0138],"d_ta":[5.6403,0.0807],"t_coll":[1.6875,0.1349],"R_min":[0.28,0.0193],"M178_late":[0.8748,0.0132],"virial":[1.0028,0.0272],"R_vir":[0.441,0.0105],"Delta":[259.5712,18.946],"r50":[0.3769,0.0141],"unbound":[0.0005,0.001]},"4000":{"t_ta":[0.7286,0.0141],"R_ta":[0.8033,0.0075],"d_ta":[5.6849,0.0826],"t_coll":[1.6853,0.0602],"R_min":[0.2852,0.0188],"M178_late":[0.8822,0.0127],"virial":[1.0178,0.0237],"R_vir":[0.4277,0.0098],"Delta":[284.41,19.2756],"r50":[0.3661,0.0103],"unbound":[0.0004,0.0004]}}};
+const PRE={clumpy:['Clumpy sphere',{sub:1,flat:0,eps:0},'Small-scale fluctuations as strong as the overdensity of the sphere itself, roughly what cold dark matter gives.'],
+ smooth:['Perfect sphere',{sub:0,flat:0,eps:0},'The top-hat exactly as on the board: uniform, cold, no perturbations.'],
+ flat:['Flattened',{sub:1,flat:.1,eps:0},'The clumpy sphere stretched by 10% along one axis and squeezed by 10% along another.'],
+ peak:['Peaked',{sub:1,flat:0,eps:.3},'Overdensity falls outward as M^\u2212ε, like a real density peak. Inner shells collapse first.']};
+const P={sub:1,flat:0,eps:0,N:1000,seed:1};let S,run=false,td=T0,zoom=1.2,az=.5,el=.25,last=0,busy=false,bnd=null,bt=0,C={};
+const key=()=>Object.keys(PRE).find(k=>Object.entries(PRE[k][1]).every(([a,b])=>Math.abs(P[a]-b)<1e-9));
+function readCols(){const pr=$('probe');for(const n of['ink','mut','navy','or','red','rule','bg','panel']){pr.style.color=`var(--${n})`;C[n]=getComputedStyle(pr).color}
+ C.navyRGB=(C.navy.match(/[\d.]+/g)||[31,58,95]).slice(0,3).map(Number)}
+
+/* ---------- canvas helpers ---------- */
+function prep(cv){const d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
+ if(cv.width!=Math.round(w*d)||cv.height!=Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}
+ const ctx=cv.getContext('2d');ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);return{ctx,w,h}}
+function nice(a,b,n=4){if(a>b)[a,b]=[b,a];const s=(b-a)/n,m=10**Math.floor(Math.log10(s)),f=s/m,st=(f<1.5?1:f<3.5?2:f<7.5?5:10)*m,out=[];
+ for(let v=Math.ceil(a/st)*st;v<=b+st*1e-6;v+=st)out.push(+v.toFixed(10));return out}
+const tl=v=>minus(Math.abs(v)<1e-12?'0':+v.toPrecision(3));
+function axes(ctx,r,xr,yr,X,Y,xl,yl){ctx.strokeStyle=C.rule;ctx.lineWidth=1;ctx.strokeRect(r.l,r.t,r.w,r.h);
+ ctx.fillStyle=C.mut;ctx.font='12px Inter,sans-serif';ctx.textAlign='center';ctx.textBaseline='top';
+ if(xr)for(const v of nice(...xr))ctx.fillText(tl(v),X(v),r.t+r.h+5);
+ ctx.textAlign='right';ctx.textBaseline='middle';if(yr)for(const v of nice(...yr,r.h<90?2:4))ctx.fillText(tl(v),r.l-5,Y(v));
+ ctx.font='italic 15px "Times New Roman",serif';ctx.fillStyle=C.ink;
+ if(xl){ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText(xl,r.l+r.w/2,r.t+r.h+38)}
+ if(yl){ctx.save();ctx.translate(r.l-34,r.t+r.h/2);ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText(yl,0,0);ctx.restore()}}
+
+const line=(x,pts,X,Y,col,w,dash=[])=>{x.strokeStyle=col;x.lineWidth=w;x.setLineDash(dash);x.beginPath();let on=false;for(const[a,b]of pts){if(!isFinite(b)){on=false;continue}on?x.lineTo(X(a),Y(b)):x.moveTo(X(a),Y(b));on=true}x.stroke();x.setLineDash([])};
+const clip=(x,r,f)=>{x.save();x.beginPath();x.rect(r.l,r.t,r.w,r.h);x.clip();f();x.restore()};
+const text=(x,s,a,b,col,al='left')=>{x.font='13px Inter,sans-serif';x.fillStyle=col;x.textAlign=al;x.textBaseline='middle';x.fillText(s,a,b)};
+function drawSphere(){const {ctx:x,w,h}=prep($('cvS')),k=Math.min(w,h)/2/zoom,ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el),dt=td-S.t,N=S.N;
+ const circ=(R,col,dash,lw)=>{x.strokeStyle=col;x.lineWidth=lw;x.setLineDash(dash);x.beginPath();x.arc(w/2,h/2,R*k,0,7);x.stroke();x.setLineDash([])};
+ circ((4.5*GG*td*td)**(1/3),C.mut,[2,5],1.2);
+ const s=N>1500?1.7:2.3;
+ for(const red of[0,1]){x.fillStyle=red?C.red:C.navy;x.globalAlpha=.75;for(let i=0;i<N;i++){if(S.esc[i]&&td>1.5!=red)continue;if(red&&!S.esc[i])continue;
+  const X=S.x[3*i]+S.v[3*i]*dt,Y=S.x[3*i+1]+S.v[3*i+1]*dt,Z=S.x[3*i+2]+S.v[3*i+2]*dt,a=ca*X+sa*Y,b=-sa*X+ca*Y;x.fillRect(w/2+a*k-s/2,h/2-(ce*Z-se*b)*k-s/2,s,s)}}
+ x.globalAlpha=1;circ(shell(1,P.eps,td),C.or,td<2?[]:[7,5],2.5);
+ x.fillStyle=C.ink;x.fillRect(14,h-18,k*(zoom>1?.5:.2),2);text(x,(zoom>1?'0.5':'0.2')+' R_ta'.replace('_ta','\u209c\u2090'),14,h-30,C.ink)}
+const FR=[[.25,'r25'],[.5,'r50'],[.75,'r75']],TG=[...Array(296)].map((_,i)=>.1+i*.02);
+function frame(cv,yr,xl,yl,Yf){const {ctx,w,h}=prep($(cv)),r={l:50,t:12,w:w-62,h:h-56},X=t=>r.l+t/TEND*r.w,Y=v=>r.t+r.h*(1-(Yf?(Yf(v)-Yf(yr[0]))/(Yf(yr[1])-Yf(yr[0])):(v-yr[0])/(yr[1]-yr[0])));
+ axes(ctx,r,[0,TEND,6],Yf?null:yr,X,Y,xl,yl);line(ctx,[[td,yr[0]],[td,yr[1]]],X,Y,C.rule,1.5);return{ctx,r,X,Y}}
+function logTicks(ctx,r,Y,v){ctx.font='12px Inter,sans-serif';ctx.fillStyle=C.mut;ctx.textAlign='right';ctx.textBaseline='middle';for(const q of v)ctx.fillText(q>=1e4?'10\u2074':q,r.l-5,Y(q))}
+function drawR(){const {ctx,r,X,Y}=frame('cvR',[0,1.05],'t / t\u209c\u2090','radius / R\u209c\u2090');
+ clip(ctx,r,()=>{FR.forEach(([f,k],i)=>{line(ctx,TG.map(t=>[t,shell(f,P.eps,t)]),X,Y,C.or,2,[6,4]);ctx.globalAlpha=[.55,1,.55][i];line(ctx,S.log.map(l=>[l.t,l[k]]),X,Y,C.navy,i==1?3:2);ctx.globalAlpha=1})});
+ FR.forEach(([f])=>{const T=tta(f,P.eps);text(ctx,f*100+'%',X(T),Y(shell(f,P.eps,T))-11,C.ink,'center')})}
+function drawD(){const lg=Math.log10,{ctx,r,X,Y}=frame('cvD',[1,1e4],'t / t\u209c\u2090','1 + δ',lg);logTicks(ctx,r,Y,[1,10,100,1000,1e4]);
+ clip(ctx,r,()=>{line(ctx,[[0,V18],[TEND,V18]],X,Y,C.mut,1.5,[2,4]);const T=tta(.5,P.eps);
+  line(ctx,TG.map(t=>[t,t<1.995*T?.5/(VOL*shell(.5,P.eps,t)**3)/rhoBg(t):t<2*T?1e9:.5/(VOL*shell(.5,P.eps,t)**3)/rhoBg(t)]),X,Y,C.or,2,[6,4]);
+  line(ctx,S.log.map(l=>[l.t,.5/(VOL*l.r50**3)/rhoBg(l.t)]),X,Y,C.navy,3)});text(ctx,'18π²',r.l+8,Y(V18)-11,C.mut)}
+function drawE(){const {ctx,r,X,Y}=frame('cvE',[0,2.2],'t / t\u209c\u2090','2K / |W|');clip(ctx,r,()=>{line(ctx,[[0,1],[TEND,1]],X,Y,C.or,2,[6,4]);line(ctx,S.log.map(l=>[l.t,2*l.K/Math.abs(l.W)]),X,Y,C.navy,3)})}
+const CS={flat:['Flattened','or'],peak:['Peaked','ink'],clumpy:['Clumpy','navy'],smooth:['Perfect','red']};
+function drawN(){const {ctx,w,h}=prep($('cvN')),r={l:50,t:14,w:w-134,h:h-60},lg=Math.log2,X=n=>r.l+(lg(n)-8.6)/(13.2-8.6)*r.w,Y=v=>r.t+r.h*(1-v/1.45);
+ axes(ctx,r,null,[0,1.45],X,Y,'number of particles N','R\u1d65\u1d62\u1d63, N-body / model');ctx.font='12px Inter,sans-serif';ctx.fillStyle=C.mut;ctx.textAlign='center';ctx.textBaseline='top';for(const n of[500,1000,2000,4000,8000])ctx.fillText(n,X(n),r.t+r.h+5);
+ line(ctx,[[388,1],[9410,1]],X,Y,C.mut,1.5,[6,4]);
+ Object.entries(CS).forEach(([k,[nm,col]],i)=>{const E=ENS[k],M=modelOf(k=='peak'?.3:0).R_vir,q=Object.keys(E).map(n=>[+n*(1+(i-1.5)*.03),E[n].R_vir[0]/M,E[n].R_vir[1]/M]);line(ctx,q,X,Y,C[col],2);
+  for(const[n,m,s]of q){line(ctx,[[n,m-s],[n,m+s]],X,Y,C[col],2);ctx.fillStyle=C[col];ctx.beginPath();ctx.arc(X(n),Y(m),4.5,0,7);ctx.fill()}
+  text(ctx,nm,r.l+r.w+8,Y(q[q.length-1][1]),C[col])})}
+function drawP(){const {ctx,w,h}=prep($('cvP')),r={l:58,t:14,w:w-72,h:h-60},lg=Math.log10,X=v=>r.l+(lg(v)+2)/2.5*r.w,Y=v=>r.t+r.h*(1-(lg(v)+1)/6);
+ axes(ctx,r,null,null,X,Y,'r / R\u209c\u2090','');ctx.font='12px Inter,sans-serif';ctx.fillStyle=C.mut;ctx.textAlign='center';ctx.textBaseline='top';for(const v of[.01,.03,.1,.3,1,3])ctx.fillText(v,X(v),r.t+r.h+5);
+ ctx.textAlign='right';ctx.textBaseline='middle';['0.1','1','10','100','1000','10\u2074','10\u2075'].forEach((s,i)=>ctx.fillText(s,r.l-5,Y(10**(i-1))));
+ const nb=22,hh=Array(nb).fill(0);for(const q of S.r){const b=Math.floor((lg(q)+2)/2.5*nb);if(b>=0&&b<nb)hh[b]++}
+ const pts=hh.map((n,b)=>{const a=10**(-2+b*2.5/nb),c=10**(-2+(b+1)*2.5/nb);return[Math.sqrt(a*c),n>2?n/S.N/(VOL*(c**3-a**3))/rhoBg(2):NaN]});
+ const M=shell(1,P.eps,td),d=1/(VOL*M**3)/rhoBg(2);
+ clip(ctx,r,()=>{line(ctx,[[.01,d],[M,d],[M,.01]],X,Y,C.or,2.5,[6,4]);line(ctx,pts,X,Y,C.navy,3);ctx.fillStyle=C.navy;for(const[a,b]of pts)if(isFinite(b)){ctx.beginPath();ctx.arc(X(a),Y(b),3.5,0,7);ctx.fill()}})}
+const ROWS=[['g','Up to turnaround'],['t_ta','Turnaround time','t\u209c\u2090',2],['R_ta','Turnaround radius','R\u209c\u2090',2],['d_ta','Density there, 1 + δ = 9π²/16','',2],['g','The collapse'],['t_coll','Time of smallest radius','t\u209c\u2090',2],['R_min','Smallest radius','R\u209c\u2090',2],['g','The halo that is left'],['virial','Virial ratio 2K/|W|','',2],['R_vir','Virial radius from its energy, 3GM²/5|W|','R\u209c\u2090',2],['Delta','Its density over background at t = 2','',0],['r50','Half-mass radius × 2<sup>1/3</sup>','R\u209c\u2090',2],['M178_late','Mass inside Δ = 178 at t = 6','',2,1],['unbound','Mass ejected','',2,1]];
+function table(){const m=modelOf(P.eps),o=S.summary();if(o.R_vir)bnd=o;const k=key(),E=k&&ENS[k]&&ENS[k][4000];
+ const fm=(v,d,pc)=>pc?Math.round(v*100)+'%':v.toFixed(d);
+ $('tab').innerHTML='<thead><tr><th>Quantity</th><th>Model</th><th>Your run</th><th>Difference</th><th>Reference, N = 4000</th></tr></thead><tbody>'+ROWS.map(([id,nm,u,d,pc])=>{if(id=='g')return`<tr class="g"><td colspan="5">${nm}</td></tr>`;
+  const v=o[id],f=v===undefined?'':m[id]===0||pc?(pc?(v-m[id]>=0?'+':'')+Math.round((v-m[id])*100)+' points':'finite, not 0'):(v/m[id]-1>=0?'+':'')+((v/m[id]-1)*100).toFixed(0)+'%',bad=v!==undefined&&(m[id]===0||pc?Math.abs(v-m[id])>.1:Math.abs(v/m[id]-1)>.1);
+  return`<tr><td>${nm}</td><td class="n">${fm(m[id],d,pc)} ${u}</td><td class="n">${v===undefined?'waiting':fm(v,d,pc)+' '+u}</td><td class="n dev ${bad?'bad':'good'}">${minus(f).replace(/^[+\u2212]0%/,'0%')}</td><td class="n">${E?(pc?`${Math.round(E[id][0]*100)} ± ${Math.round(E[id][1]*100)}%`:`${E[id][0].toFixed(d)} ± ${E[id][1].toFixed(d)}`):'only for the presets'}</td></tr>`}).join('')+'</tbody>';
+ const pc=(a)=>o[a]===undefined?'…':minus((o[a]/m[a]-1>=0?'+':'')+((o[a]/m[a]-1)*100).toFixed(0)+'%').replace(/^[+\u2212]0%/,'0%');
+ $('tiles').innerHTML=[['R_ta','turnaround radius, against the model'],['t_coll','collapse time'],['R_vir','virial radius'],['Delta','18π², the density contrast']].map(([a,s])=>`<div class="tile"><b>${pc(a)}</b><span>${s}</span></div>`).join('');
+ $('tnote').textContent='Half-mass radii are multiplied by the cube root of 2 so that a uniform sphere gives its full radius. A small error in radius becomes three times larger in density, since Δ goes as 1/R³.'+(P.eps>0?' For a peaked sphere the time and radius rows refer to the shell holding half the mass, and the model virial radius follows from the energy of all shells.':'')}
+function draw(){if(!S)return;drawSphere();drawR();drawD();drawE();drawP();const l=S.log[S.log.length-1];$('clock').innerHTML=`t = ${td.toFixed(2)} t<sub>ta</sub>`;
+ const T=2*tta(1,P.eps),st=td<.95?'Expanding, slower than the background':td<1.05?'Turnaround':td<1.9?'Falling back':td<2.5?'Collapse: shells cross':td<4?'Relaxing':'Virialized halo';
+ $('live').innerHTML=`<b>${st}</b><br>half-mass radius: model ${shell(.5,P.eps,td).toFixed(2)}, N-body ${l.r50.toFixed(2)}<br>2K/|W| = ${(2*l.K/Math.abs(l.W)).toFixed(2)}${td>1.5?`<br>escaped: ${Math.round((1-l.fb)*100)}%`:''}`}
+function ui(){$('play').textContent=run?'Pause':S&&S.t>=TEND?'Play again':'Play';for(const i of['sub','flat','eps']){$(i).value=P[i];$(i+'v').textContent=P[i].toFixed(i=='sub'?1:2)}$('spv').textContent=(+$('sp').value).toFixed(1)+' tₜₐ per second';
+ const k=key();for(const b of $('pre').children)b.setAttribute('aria-pressed',b.dataset.k==k);for(const b of $('ns').children)b.setAttribute('aria-pressed',+b.dataset.n==P.N);$('prt').textContent=k?PRE[k][2]:'Your own mix of the three sliders.'}
+function reset(go){S=new Sim(P);td=T0;busy=false;run=go;ui();draw();table();if(go)kick()}
+function finish(){td=S.t;run=false;busy=false;ui();draw();table()}
+function tick(n){if(!run&&!busy)return;const t0=performance.now(),dt=Math.min(.05,(n-last)/1000||0);last=n;
+ if(run&&!busy)td=Math.min(TEND,Math.min(td+dt*$('sp').value,S.t+.05));
+ while(S.t<(busy?TEND:td)&&performance.now()-t0<(busy?60:22))S.step();
+ if(busy)td=S.t;else if(S.t<td)td=S.t;
+ if(S.t>=TEND&&td>=TEND-1e-9)return finish();
+ draw();if(n-bt>500){bt=n;table()}requestAnimationFrame(tick)}
+let raf=0;function kick(){last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)}
+$('pre').innerHTML=Object.entries(PRE).map(([k,v])=>`<button data-k="${k}">${v[0]}</button>`).join('');$('ns').innerHTML=[500,1000,2000,4000].map(n=>`<button data-n="${n}">${n}</button>`).join('');
+$('pre').onclick=e=>{const k=e.target.dataset.k;if(k){Object.assign(P,PRE[k][1]);reset(true)}};$('ns').onclick=e=>{const n=+e.target.dataset.n;if(n){P.N=n;reset(run)}};
+for(const i of['sub','flat','eps'])$(i).oninput=e=>{P[i]=+e.target.value;reset(false)};$('sp').oninput=ui;
+$('play').onclick=()=>{if(S.t>=TEND)return reset(true);busy=false;run=!run;ui();if(run)kick()};$('end').onclick=()=>{if(S.t>=TEND)return;run=false;busy=true;ui();kick()};
+$('reset').onclick=()=>reset(false);$('seed').onclick=()=>{P.seed++;reset(run)};$('zoom').onclick=()=>{zoom=zoom>1?.45:1.2;$('zoom').textContent=zoom>1?'Zoom in':'Zoom out';draw()};
+let dr=null;const cs=$('cvS');cs.onpointerdown=e=>{dr=[e.clientX,e.clientY];cs.setPointerCapture(e.pointerId)};cs.onpointermove=e=>{if(!dr)return;az-=(e.clientX-dr[0])*.01;el=Math.max(-1.5,Math.min(1.5,el+(e.clientY-dr[1])*.01));dr=[e.clientX,e.clientY];drawSphere()};cs.onpointerup=cs.onpointercancel=()=>dr=null;
+function all(){readCols();draw();drawN()}
+const ro=new ResizeObserver(all);ro.observe(document.body);const mo=new MutationObserver(all);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme: dark)').addEventListener('change',all);
+$('convp').textContent="Only if the start is not perfect. For the flattened, peaked and clumpy spheres the virial radius changes by 3% or less over the last doubling of N. The clumpy one ends at 0.43 Rₜₐ, against 0.50 in the model. The perfect sphere never settles. All its shells reach the centre together and only the graininess of the particles stops them, so more particles mean a deeper collapse: at N = 8000 it throws out 37% of the mass and leaves a halo of 0.08 Rₜₐ. This is not a time-step error: at N = 2000, halving the step changes the radius by only 2%.";
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({P,sp:$('sp').value}));
+const start=d=>{if(d?.P){Object.assign(P,d.P);$('sp').value=d.sp}readCols();reset(!matchMedia('(prefers-reduced-motion: reduce)').matches);drawN()};
+hot?.ready?hot.ready(start):start(hot?.data);
+window.__sim=()=>S;
+}
+</script>
+</body></html>
