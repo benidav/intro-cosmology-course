@@ -6,6 +6,10 @@ pp.dat
 d.pkl
 C.npy
 pantheon_plus_analysis/chains/*.npz
+notebooks/chains/
+notebooks/data/*.npy
+# small SPARC files used by notebook 04b
+!notebooks/data/sparc/*.dat
 # python / jupyter
 __pycache__/
 .ipynb_checkpoints/

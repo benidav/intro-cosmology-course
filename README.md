@@ -35,9 +35,9 @@
 | הרצאה | נושא | תיאוריה | תרגילים | מחברת |
 |---|---|---|---|---|
 | 1 | משוואות פרידמן, גיל, מרחקים | [עברית](lecture_notes/01_Friedmann_equations/Theory_HE.pdf) · [English](lecture_notes/01_Friedmann_equations/Theory_EN.pdf) | [עברית](lecture_notes/01_Friedmann_equations/Questions_HE.pdf) · [English](lecture_notes/01_Friedmann_equations/Questions_EN.pdf) | [`01_friedmann_distances`](notebooks/01_friedmann_distances.ipynb) |
-| 2 | MCMC וסופרנובות | [עברית](lecture_notes/02_MCMC_and_supernovae/Theory_HE.pdf) · [English](lecture_notes/02_MCMC_and_supernovae/Theory_EN.pdf) | [עברית](lecture_notes/02_MCMC_and_supernovae/Questions_HE.pdf) · [English](lecture_notes/02_MCMC_and_supernovae/Questions_EN.pdf) | [`02_mcmc_pantheon`](notebooks/02_mcmc_pantheon.ipynb) |
+| 2 | MCMC וסופרנובות | [עברית](lecture_notes/02_MCMC_and_supernovae/Theory_HE.pdf) · [English](lecture_notes/02_MCMC_and_supernovae/Theory_EN.pdf) | [עברית](lecture_notes/02_MCMC_and_supernovae/Questions_HE.pdf) · [English](lecture_notes/02_MCMC_and_supernovae/Questions_EN.pdf) | [`02_mcmc_pantheon`](notebooks/02_mcmc_pantheon.ipynb) · [`02b_pantheon_polychord`](notebooks/02b_pantheon_polychord.ipynb) |
 | 3 | הפרעות לינאריות והרשת הקוסמית | [עברית](lecture_notes/03_Linear_perturbations/Theory_HE.pdf) · [English](lecture_notes/03_Linear_perturbations/Theory_EN.pdf) | [עברית](lecture_notes/03_Linear_perturbations/Questions_HE.pdf) · [English](lecture_notes/03_Linear_perturbations/Questions_EN.pdf) | [`03_growth_structure`](notebooks/03_growth_structure.ipynb) |
-| 4 | חומר אפל | [עברית](lecture_notes/04_Dark_matter/Theory_HE.pdf) · [English](lecture_notes/04_Dark_matter/Theory_EN.pdf) | [עברית](lecture_notes/04_Dark_matter/Questions_HE.pdf) · [English](lecture_notes/04_Dark_matter/Questions_EN.pdf) | [`04_dark_matter`](notebooks/04_dark_matter.ipynb) |
+| 4 | חומר אפל | [עברית](lecture_notes/04_Dark_matter/Theory_HE.pdf) · [English](lecture_notes/04_Dark_matter/Theory_EN.pdf) | [עברית](lecture_notes/04_Dark_matter/Questions_HE.pdf) · [English](lecture_notes/04_Dark_matter/Questions_EN.pdf) | [`04_dark_matter`](notebooks/04_dark_matter.ipynb) · [`04b_rotation_curves`](notebooks/04b_rotation_curves.ipynb) |
 | 5 | CMB ו-BAO | [עברית](lecture_notes/05_CMB_and_BAO/Theory_HE.pdf) · [English](lecture_notes/05_CMB_and_BAO/Theory_EN.pdf) | [עברית](lecture_notes/05_CMB_and_BAO/Questions_HE.pdf) · [English](lecture_notes/05_CMB_and_BAO/Questions_EN.pdf) | [`05_cmb_bao`](notebooks/05_cmb_bao.ipynb) |
 | 6 | אינפלציה | [עברית](lecture_notes/06_Inflation/Theory_HE.pdf) · [English](lecture_notes/06_Inflation/Theory_EN.pdf) | [עברית](lecture_notes/06_Inflation/Questions_HE.pdf) · [English](lecture_notes/06_Inflation/Questions_EN.pdf) | [`06_inflation`](notebooks/06_inflation.ipynb) |
 | 7 | מתחים בקוסמולוגיה | [עברית](lecture_notes/07_Tensions/Theory_HE.pdf) · [English](lecture_notes/07_Tensions/Theory_EN.pdf) | [עברית](lecture_notes/07_Tensions/Questions_HE.pdf) · [English](lecture_notes/07_Tensions/Questions_EN.pdf) |  |
@@ -63,11 +63,12 @@ jupyter lab notebooks/
 
 <div dir="rtl">
 
-מחברת 2 מורידה בהרצה הראשונה את נתוני Pantheon+ (כ-34MB) ומריצה כ-10 דקות. שאר המחברות רצות תוך שניות.
+מחברת 2 מורידה בהרצה הראשונה את נתוני Pantheon+ (כ-34MB) ומריצה כ-10 דקות. מחברת 2ב משתמשת באותם נתונים, רצה כמה דקות, ודורשת גם את `getdist` ואת `pypolychord` (הידור עם gfortran). מחברת 4ב רצה דקה או שתיים; הנתונים שלה נמצאים ב-`notebooks/data/sparc`. שאר המחברות רצות תוך שניות.
 
 ## מקורות נתונים
 
 * Pantheon+: Scolnic et al. 2022, ApJ 938, 113; Brout et al. 2022, ApJ 938, 110
+* SPARC (עקומות סיבוב): Lelli, McGaugh & Schombert 2016, AJ 152, 157
 * DESI DR2 BAO: DESI Collaboration 2025, arXiv:2503.14738
 * Planck 2018: A&A 641, A6 (2020); A&A 641, A10 (2020)
 * BICEP/Keck 2018: PRL 127, 151301 (2021)
