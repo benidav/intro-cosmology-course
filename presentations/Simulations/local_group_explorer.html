@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weighing the Local Group</title>
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0c1420);--ink:light-dark(#14213d,#e7edf6);--mut:light-dark(#566275,#9caac0);
+--navy:light-dark(#1f3a5f,#8fb6e8);--top:light-dark(#1f3a5f,#13253c);--or:light-dark(#d4701a,#f29a48);
+--red:light-dark(#b8322a,#ff7468);--cream:light-dark(#fbf6ea,#162133);--rule:light-dark(#dbe1ea,#26354d);--panel:light-dark(#f6f8fb,#111c2c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+h1,h2,h3{line-height:1.1;margin:0}h1{font-size:clamp(30px,4.4vw,46px)}h2{font-size:28px;margin-bottom:10px}h3{font-size:15px;margin-bottom:6px}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}.in{max-width:1240px;margin:auto}
+.top{background:var(--top);color:#fff}.top p{max-width:72ch;color:#d8e2f0;margin:12px 0 0;font-size:17px}
+.grid{display:grid;grid-template-columns:270px minmax(0,1fr);gap:22px;align-items:start}
+.plots{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;align-items:start}
+.col{display:grid;gap:16px}
+canvas{display:block;width:100%;background:var(--panel);border-radius:8px}#cvS{aspect-ratio:1}#cvR,#cvV{aspect-ratio:1.95}
+.cap{font-size:13px;color:var(--mut);margin:4px 0 0}
+aside{display:grid;gap:14px;background:var(--cream);border-radius:10px;padding:16px}
+.row,.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{flex:1 1 100%}
+button{font:500 15px Inter,"Segoe UI",sans-serif;min-height:42px;padding:8px 13px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+button.go{background:var(--or);border-color:var(--or);color:#fff;font-weight:600}button:hover{border-color:var(--navy)}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+label{display:block;font-size:14px;color:var(--mut)}label b{color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--or);height:30px}
+#clock{font-weight:600;font-size:22px;font-variant-numeric:tabular-nums}
+#live{font-size:15px;background:var(--bg);border-radius:8px;padding:10px;font-variant-numeric:tabular-nums}
+.ok{color:var(--navy);font-weight:600}.no{color:var(--red);font-weight:600}
+li{margin-bottom:10px;max-width:80ch}.small{font-size:13px;color:var(--mut)}
+@media(max-width:900px){.grid,.plots{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="in"><h1>Weighing the Local Group</h1>
+<p>The Milky Way and Andromeda started together, moved apart with the expansion, and are now falling back towards each other. Choose their total mass. The page finds the orbit that starts at the Big Bang and reaches the measured distance, 0.78 Mpc, today. Only one mass also gives the measured velocity.</p></div></header>
+<section class="band"><div class="in grid">
+<aside>
+ <div id="clock"></div>
+ <div class="row"><button class="go" id="play">Play</button><button id="now">Today</button><button id="reset">Restart</button></div>
+ <label>Time <input type="range" id="tt" min="0.3" max="18" step="0.01"></label>
+ <label>Total mass M = <b id="mv"></b><input type="range" id="lm" min="11.2" max="13.2" step="0.005"></label>
+ <div class="seg"><button id="bV">Stars and gas only</button><button id="bF">Find the mass</button></div>
+ <label><input type="checkbox" id="lam"> include Λ (flat, Ω<sub>Λ</sub> = 0.685, H<sub>0</sub> = 67.4)</label>
+ <div id="live"></div>
+</aside>
+<div class="plots">
+ <div><canvas id="cvS"></canvas><p class="cap">Physical size, centred on the mass centre. Small dots: test galaxies without mass, released at the Big Bang. Blue dots move away, red dots fall in. Dashed circle: the turnaround radius now.</p></div>
+ <div class="col"><div><canvas id="cvR"></canvas><p class="cap">Separation against time. Red: the measured distance, and the slope given by the measured velocity.</p></div>
+ <div><canvas id="cvV"></canvas><p class="cap">Velocity against distance now, for the test galaxies. Grey: the mean Hubble flow at that time. Orange: Andromeda in the model. Red: Andromeda measured today.</p></div></div>
+</div></div></section>
+<section class="band" style="background:var(--cream)"><div class="in"><h2>Try this</h2><ol>
+<li>Press “Stars and gas only”. Which way does Andromeda move today?</li>
+<li>Move the mass slider until the velocity is −110 km/s. Compare with “Find the mass”, and with the cycloid on the board.</li>
+<li>Switch Λ on. Does the pair need more mass or less? Why?</li>
+<li>Follow the dashed circle in time. Which test galaxies will never fall in?</li></ol>
+<p class="small">Equation: r̈ = −GM/r² + Ω<sub>Λ</sub>H<sub>0</sub>² r, solved numerically (Runge–Kutta 4). Point masses on a radial orbit, no neighbours; the test galaxies feel the whole mass at the centre. Input: r = 0.78 Mpc, v = −110 km/s, t<sub>0</sub> = 13.8 Gyr. The drawing puts 40% of the mass in the Milky Way; the orbit does not depend on it. Stars and gas: 2×10¹¹ M<sub>⊙</sub>. The method: Kahn &amp; Woltjer 1959, ApJ 130, 705.</p></div></section>
+<i id="probe" hidden></i>
+<script>
+{
+/*ENGINE*/
+const U=977.8,G=4.30e-9,T0=13.8,R0=.78,V0=-110,TE=18,OL=.685*67.4**2;      // Mpc, km/s, Msun; time in Gyr = U Mpc/(km/s)
+/* orbit from the Big Bang: r = (9GM/2)^(1/3) t^(2/3) (1 - c t^(2/3)) at early times. Returns [t,r,v] rows; stops at r<rmin after turnaround */
+function orbit(M,c,L,tEnd,keep){const gm=G*M,A=(4.5*gm)**(1/3),acc=r=>-gm/r/r+(L?OL*r:0);let t=.01/U,s=t**(2/3),r=A*s*(1-c*s),v=A*(2/3*t**(-1/3)-4/3*c*t**(1/3));const out=[[t*U,r,v]],te=tEnd/U;
+ while(t<te-1e-12){const h=Math.min(.03*Math.sqrt(r**3/gm),.12/U,te-t);
+  const a1=acc(r),v2=v+h/2*a1,r2=r+h/2*v,a2=acc(r2),v3=v+h/2*a2,r3=r+h/2*v2,a3=acc(r3),v4=v+h*a3,r4=r+h*v3,a4=acc(r4);
+  r+=h/6*(v+2*v2+2*v3+v4);v+=h/6*(a1+2*a2+2*a3+a4);t+=h;if(!(r>.03)&&v<0||!isFinite(r)){if(keep)out.push([t*U,.03,0]);else return[[0,-1,0]];break}
+  if(keep)out.push([t*U,r,v])}
+ if(!keep)return[[t*U,r,v]];return out}
+/* the c for which r(t0)=R0 */
+function solve(M,L){let a=-3e3,b=3e3;for(let i=0;i<55;i++){const m=(a+b)/2;orbit(M,m,L,T0)[0][1]>R0?a=m:b=m}return(a+b)/2}
+const vToday=(M,L)=>orbit(M,solve(M,L),L,T0)[0][2];
+function findM(L){let a=11.2,b=13.2;for(let i=0;i<30;i++){const m=(a+b)/2;vToday(10**m,L)>V0?a=m:b=m}return(a+b)/2}
+const at=(o,t)=>{if(t>=o[o.length-1][0])return o[o.length-1];let a=0,b=o.length-1;while(b-a>1){const m=a+b>>1;o[m][0]>t?b=m:a=m}const f=(t-o[a][0])/(o[b][0]-o[a][0]);return[t,o[a][1]+f*(o[b][1]-o[a][1]),o[a][2]+f*(o[b][2]-o[a][2])]};
+const Hbg=(t,L)=>L?67.4*Math.sqrt(.685)/Math.tanh(1.5*67.4*Math.sqrt(.685)*t/U):2/3/t*U;
+const turn=o=>{const k=o.findIndex(q=>q[2]<0);if(k<1)return null;const a=o[k-1],b=o[k],f=a[2]/(a[2]-b[2]);return at(o,a[0]+f*(b[0]-a[0]))};
+/*END*/
+const $=i=>document.getElementById(i),mi=s=>String(s).replace(/-/g,'\u2212');
+let lm=Math.log10(4.3e12),L=false,t=.3,run=false,O,cO,TR=[],last=0,C={},cx={};
+const rnd=(a=>()=>{a|=0;a=a+0x6D2B79F5|0;let q=Math.imul(a^a>>>15,1|a);q=q+Math.imul(q^q>>>7,61|q)^q;return((q^q>>>14)>>>0)/4294967296})(7);
+const DIR=[...Array(900)].map((_,i)=>{const z=2*rnd()-1,p=2*Math.PI*rnd(),s=Math.sqrt(1-z*z);return[s*Math.cos(p),s*Math.sin(p),Math.cbrt(rnd())]});
+function model(){const M=10**lm;cO=solve(M,L);O=orbit(M,cO,L,TE,true);
+ TR=[];const f=x=>orbit(M,x,L,T0)[0][1];                                      /* shells that would sit at 0.3..4.2 Mpc today */
+ for(let i=0;i<60;i++){const R=4.2*Math.cbrt((i+.5)/60);let a=-6e3,b=6e3;for(let k=0;k<26;k++){const m=(a+b)/2;f(m)>R?a=m:b=m}TR.push(orbit(M,(a+b)/2,L,TE,true))}}
+function cols(){for(const n of['ink','mut','navy','or','red','rule','panel']){$('probe').style.color=`var(--${n})`;C[n]=getComputedStyle($('probe')).color}}
+function prep(id){const cv=$(id),d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(cv.width!=Math.round(w*d)||cv.height!=Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);return[x,w,h]}
+const line=(x,p,X,Y,c,w,d=[])=>{x.strokeStyle=c;x.lineWidth=w;x.setLineDash(d);x.beginPath();p.forEach((q,i)=>i?x.lineTo(X(q[0]),Y(q[1])):x.moveTo(X(q[0]),Y(q[1])));x.stroke();x.setLineDash([])};
+const dot=(x,a,b,r,c)=>{x.fillStyle=c;x.beginPath();x.arc(a,b,r,0,7);x.fill()};
+const txt=(x,s,a,b,c,al='left',f='14px Inter,"Segoe UI",sans-serif')=>{x.font=f;x.fillStyle=c;x.textAlign=al;x.textBaseline='middle';x.fillText(s,a,b)};
+function gal(x,a,b,R,tilt,c){x.save();x.translate(a,b);x.rotate(tilt);x.scale(1,.42);const g=x.createRadialGradient(0,0,0,0,0,R);g.addColorStop(0,'#fff');g.addColorStop(.18,'#ffe2a8');g.addColorStop(.55,c);g.addColorStop(1,'rgba(120,150,220,0)');x.fillStyle=g;x.beginPath();x.arc(0,0,R,0,7);x.fill();
+ x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=1.4;for(const s of[0,Math.PI]){x.beginPath();for(let i=0;i<40;i++){const q=i/39,r=R*(.14+.68*q),p=s+q*4.2;i?x.lineTo(r*Math.cos(p),r*Math.sin(p)):x.moveTo(r*Math.cos(p),r*Math.sin(p))}x.stroke()}x.restore()}
+function axes(x,b,xr,yr,xt,yt,xl,yl){const X=v=>b[0]+(v-xr[0])/(xr[1]-xr[0])*b[2],Y=v=>b[1]+b[3]*(1-(v-yr[0])/(yr[1]-yr[0]));x.strokeStyle=C.rule;x.lineWidth=1;x.strokeRect(...b);
+ for(const v of xt)txt(x,mi(v),X(v),b[1]+b[3]+13,C.mut,'center');for(const v of yt)txt(x,mi(v),b[0]-7,Y(v),C.mut,'right');txt(x,xl,b[0]+b[2]/2,b[1]+b[3]+32,C.ink,'center');
+ x.save();x.translate(b[0]-56,b[1]+b[3]/2);x.rotate(-Math.PI/2);txt(x,yl,0,0,C.ink,'center');x.restore();return[X,Y]}
+const clip=(x,b,f)=>{x.save();x.beginPath();x.rect(...b);x.clip();f();x.restore()};
+function zeroR(){let z=0;for(const o of TR){const q=at(o,t);if(q[1]>.05&&q[2]<=0)z=Math.max(z,q[1])}return z}
+function draw(){const[,r,v]=at(O,t),merged=r<.04&&t>5;
+ {const[x,w,h]=prep('cvS'),k=w/2/2.6;x.fillStyle='#0b1026';x.fillRect(0,0,w,h);
+  DIR.forEach((d,i)=>{const o=TR[i%TR.length],q=at(o,t);if(q[1]<.05)return;const a=w/2+d[0]*q[1]*k,b=h/2+d[1]*q[1]*k;dot(x,a,b,1.6,q[2]>0?'#7fb2ff':'#ff8a7a')});
+  const z=zeroR();if(z>.05){x.strokeStyle='#f5a623';x.setLineDash([6,5]);x.lineWidth=1.6;x.beginPath();x.arc(w/2,h/2,z*k,0,7);x.stroke();x.setLineDash([])}
+  const u=[.94,-.34],a=[w/2-u[0]*r*.6*k,h/2-u[1]*r*.6*k],b=[w/2+u[0]*r*.4*k,h/2+u[1]*r*.4*k];x.strokeStyle='rgba(255,255,255,.5)';x.lineWidth=1.2;x.beginPath();x.moveTo(...a);x.lineTo(...b);x.stroke();
+  gal(x,...a,w*.05,.5,'#7ea6f0');gal(x,...b,w*.062,-.7,'#9ab8ff');const f='600 15px Inter,"Segoe UI",sans-serif';if(!merged){txt(x,'Milky Way',a[0],a[1]+w*.055,'#fff','center',f);txt(x,'Andromeda',b[0],b[1]-w*.06,'#fff','center',f)}else txt(x,'merged',w/2,h/2+w*.08,'#fff','center',f);
+  if(!merged&&Math.abs(v)>2){const s=Math.sign(v),e=Math.min(90,Math.abs(v)*.45);x.strokeStyle='#f5a623';x.lineWidth=3;x.beginPath();x.moveTo(...b);const E=[b[0]+s*u[0]*e,b[1]+s*u[1]*e];x.lineTo(...E);x.stroke();dot(x,...E,4.5,'#f5a623')}
+  x.fillStyle='#fff';x.fillRect(16,h-20,k,2);txt(x,'1 Mpc',16,h-34,'#fff')}
+ {const[x,w,h]=prep('cvR'),b=[72,12,w-86,h-58],mx=Math.max(1.3,Math.ceil(Math.max(...O.map(q=>q[1]))*1.1*5)/5),[X,Y]=axes(x,b,[0,TE],[0,mx],[0,3,6,9,12,15,18],mx>1.7?[0,.5,1,1.5,2,2.5].filter(q=>q<=mx):[0,.25,.5,.75,1,1.25],'time since the Big Bang [Gyr]','separation [Mpc]');
+  clip(x,b,()=>{line(x,[[T0,0],[T0,9]],X,Y,C.rule,1.5);line(x,O,X,Y,C.or,2,[6,5]);line(x,[...O.filter(q=>q[0]<=t),[t,r]],X,Y,C.navy,3.2);line(x,[[T0-2.2,R0-2.2*V0/U],[T0+2.2,R0+2.2*V0/U]],X,Y,C.red,3)});dot(x,X(T0),Y(R0),5.5,C.red);dot(x,X(t),Y(r),6,C.or);txt(x,'today',X(T0)+6,b[1]+b[3]-12,C.mut)}
+ {const[x,w,h]=prep('cvV'),b=[72,12,w-86,h-58],[X,Y]=axes(x,b,[0,3.2],[-250,300],[0,.5,1,1.5,2,2.5,3],[-200,-100,0,100,200,300],'distance [Mpc]','velocity [km/s]');
+  clip(x,b,()=>{line(x,[[0,0],[9,0]],X,Y,C.mut,1);const H=Hbg(t,L);line(x,[[0,0],[3.2,3.2*H]],X,Y,C.mut,1.6,[5,5]);for(const o of TR){const q=at(o,t);if(q[1]>.05)dot(x,X(q[1]),Y(q[2]),3.2,q[2]>0?C.navy:C.red)}
+   if(Math.abs(t-T0)<.06){x.strokeStyle=C.red;x.lineWidth=2.5;x.beginPath();x.arc(X(R0),Y(V0),9,0,7);x.stroke()}if(!merged)dot(x,X(r),Y(v),6,C.or)})}
+ $('clock').textContent=t.toFixed(1)+' Gyr'+(Math.abs(t-T0)<.05?' (today)':'');$('tt').value=t;
+ const v0=at(O,T0)[2],k=turn(O),ok=Math.abs(v0-V0)<2,s=v=>(v=Math.round(v)||0,(v>0?'+':'')+mi(v));
+ $('live').innerHTML=`now: ${r.toFixed(2)} Mpc, ${s(v)} km/s<br>${k?`turnaround: ${k[1].toFixed(2)} Mpc, ${k[0].toFixed(1)} Gyr`:'no turnaround before 18 Gyr'}<hr style="border:0;border-top:1px solid var(--rule)">velocity today<br>model: <span class="${ok?'ok':'no'}">${s(v0)} km/s</span><br>measured: ${s(V0)} km/s<br>${ok?'<span class="ok">This mass works</span>':v0>V0?'<span class="no">Too little mass</span>':'<span class="no">Too much mass</span>'}<br>M / (stars and gas) = ${(10**lm/2e11).toFixed(1)}`;
+ $('mv').textContent=(10**lm/1e12).toFixed(2)+' ×10¹² M☉';$('lm').value=lm;$('play').textContent=run?'Pause':'Play'}
+function tick(n){if(!run)return;t+=Math.min(.05,(n-last)/1000||0)*1.6;last=n;if(t>=TE){t=TE;run=false}draw();requestAnimationFrame(tick)}
+const upd=()=>{model();draw()};
+$('play').onclick=()=>{if(t>=TE)t=.3;run=!run;last=performance.now();draw();requestAnimationFrame(tick)};$('now').onclick=()=>{run=false;t=T0;draw()};$('reset').onclick=()=>{run=false;t=.3;draw()};
+$('tt').oninput=e=>{run=false;t=+e.target.value;draw()};$('lm').oninput=e=>{lm=+e.target.value;upd()};$('lam').onchange=e=>{L=e.target.checked;upd()};
+$('bV').onclick=()=>{lm=Math.log10(2e11);upd()};$('bF').onclick=()=>{lm=findM(L);upd()};
+new ResizeObserver(()=>{cols();draw()}).observe(document.body);matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{cols();draw()});
+window.__lg={vToday,findM,solve,orbit,at};cols();model();draw();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('play').click();
+}
+</script></body></html>

@@ -28,6 +28,16 @@
 
 קוד התחלתי לשעה 4: [`Student_code`](presentations/Hour_4_Bayes_and_MCMC/Student_code/).
 
+### הרצאות קצרות
+
+גרסה מקוצרת, עם פיתוחים קצרים ודוגמאות במספרים. המספור כאן שונה מהטבלה למעלה: שעות 4 עד 6 של הגרסה הקצרה.
+
+| שעה | נושא | הרצאה |
+|---|---|---|
+| 4 | תקציר: פרידמן, מרחקים, סופרנובות והתאמה לנתונים | [עברית](presentations/Short_lectures/Hour_4_Recap_HE.pdf) · [English](presentations/Short_lectures/Hour_4_Recap_EN.pdf) |
+| 5 | גידול ליניארי, ספקטרום ההספק והרשת הקוסמית | [עברית](presentations/Short_lectures/Hour_5_Linear_growth_HE.pdf) · [English](presentations/Short_lectures/Hour_5_Linear_growth_EN.pdf) |
+| 6 | ראיות לחומר אפל: ויריאל, קריסה כדורית, NFW ו-MOND | [עברית](presentations/Short_lectures/Hour_6_Dark_matter_HE.pdf) · [English](presentations/Short_lectures/Hour_6_Dark_matter_EN.pdf) |
+
 ## סימולציות אינטראקטיביות
 
 דפי HTML שנפתחים בדפדפן. מורידים את המאגר כולו (Code → Download ZIP) ושומרים על מבנה התיקיות, כדי שהכפתורים במצגות יפתחו אותם. גם קטעי הסרטון של שעה 1 (תיקיית `Films`) נפתחים כך.
@@ -39,6 +49,9 @@
 | קריסה כדורית | [`spherical_collapse_explorer.html`](presentations/Simulations/spherical_collapse_explorer.html) |
 | ספקטרום ההספק P(k) מול נתונים | [`pk_explorer.html`](presentations/Simulations/pk_explorer.html) |
 | CMB ו-BAO | [`cmb_bao_explorer.html`](presentations/Simulations/cmb_bao_explorer.html) |
+| הרשת הקוסמית: T-web ו-V-web | [`cosmic_web_explorer.html`](presentations/Simulations/cosmic_web_explorer.html) |
+| הקבוצה המקומית וטיעון הזמן | [`local_group_explorer.html`](presentations/Simulations/local_group_explorer.html) |
+| התאמת הילת NFW לעקומות סיבוב | [`nfw_fit_explorer.html`](presentations/Simulations/nfw_fit_explorer.html) |
 
 ## רשימות הרצאה ותרגילי כיתה
 
@@ -89,4 +102,4 @@ jupyter lab notebooks/
 
 ---
 
-**English summary.** A 9-hour introductory cosmology course in Hebrew and English: slides for each hour, lecture notes and exercises for each lecture, three homework sets, Jupyter notebooks (in Hebrew), and a stand-alone Pantheon+ MCMC pipeline. Install with `pip install -r requirements.txt`.
+**English summary.** A 9-hour introductory cosmology course in Hebrew and English: slides for each hour, short versions of three lectures (`presentations/Short_lectures`, with their own hour numbers), interactive simulations, lecture notes and exercises for each lecture, three homework sets, Jupyter notebooks (in Hebrew), and a stand-alone Pantheon+ MCMC pipeline. Install with `pip install -r requirements.txt`.
